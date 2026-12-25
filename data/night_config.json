@@ -3,7 +3,7 @@
   "rules": {
     "ownerWarningLimit": 5,
     "compromisedLimit": 4,
-    "unjustifiedPerWarning": 2,
+    "unjustifiedPerWarning": 0,
     "carryUnjustifiedAcrossNights": true,
     "dialogueBudget": 2,
     "campaignNights": 15,

@@ -114,11 +114,12 @@ test('ชั้น 3: ตรวจตัวปลอมครบทุกจุ�
   assert.equal(s.state.unjustifiedChecks, 0);
 });
 
-test('ชั้น 3: ตรวจคนจริงครบทุก 2 ครั้ง +1 ใบเตือน', () => {
+test('ชั้น 3: แต้มความเกรงใจยังเหลือ ตรวจคนจริงไม่โดนใบเตือน (โดนเมื่อแต้มหมดแล้วฝืนตรวจ)', () => {
   const s = find(1, (v) => !v.isMimic);
-  const seen = ['eyes', 'teeth', 'hands'].map((zone) => { s.do('INSPECT_ZONE', { zone }); return s.state.ownerWarnings; });
-  assert.deepEqual(seen, [0, 1, 1]);
-  assert.equal(s.state.unjustifiedChecks, 3);
+  s.state.nightTolerance = 3;
+  const seen = ['eyes', 'teeth', 'hands', 'ears_neck'].map((zone) => { s.do('INSPECT_ZONE', { zone }); return s.state.ownerWarnings; });
+  assert.deepEqual(seen, [0, 0, 0, 1]);
+  assert.equal(s.state.unjustifiedChecks, 4);
 });
 
 test('ชั้น 3: ความเกรงใจหมดแล้วฝืนตรวจคนจริง +1 ใบเตือนทันที', () => {
@@ -132,8 +133,8 @@ test('ชั้น 3: ความเกรงใจหมดแล้วฝื�
 
 test('ใบเตือนจากการตรวจไม่โชว์ก่อนตัดสินใจ เพื่อไม่เฉลยว่าเป็นคนจริง', () => {
   const s = find(1, (v) => !v.isMimic);
+  s.state.nightTolerance = 0;
   s.do('INSPECT_ZONE', { zone: 'eyes' });
-  s.do('INSPECT_ZONE', { zone: 'teeth' });
   assert.equal(visibleWarnings(s.state), 0);
   s.do('CLOSE_INSPECT');
   assert.ok(has(s.do('ADMIT'), 'OWNER_WARNING', { deferReveal: false }));

@@ -69,7 +69,8 @@ function chargeInspection(state, visitor, zone, rules) {
   else state.nightLog.push({ kind: 'CHECKED_REAL', queueId: visitor.queueId, room: visitor.claimedRoom, personId: visitor.residentRefId, justified });
 
   if (state.tutorial) return 0;
-  const reachedLimit = state.unjustifiedChecks % rules.unjustifiedPerWarning === 0;
+  const perWarn = rules.unjustifiedPerWarning ?? 0;
+  const reachedLimit = perWarn > 0 && state.unjustifiedChecks % perWarn === 0;
   return outOfTolerance || reachedLimit ? 1 : 0;
 }
 
