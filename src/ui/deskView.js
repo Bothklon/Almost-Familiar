@@ -56,7 +56,7 @@ export function registrySheet({ state, ui, data, close, showFloor }) {
           h('p', {}, `คีย์การ์ด ${r.keycardCode}`), i > 0 && h('p', {}, data.roommates.registry),
           h('p', { class: 'quirk' }, `โน้ต: ${r.quirkProfile.registryNote}`)],
         i === 0 && former.length > 0
-          && h('p', { class: 'former' }, `ย้ายออกแล้ว: ${former.map((f) => `${f.displayName} (${f.fullName})`).join(', ')}`)));
+          && h('p', { class: 'former' }, `ย้ายออกแล้ว (ห้ามให้เข้า): ${former.map((f) => `${f.displayName} (${f.fullName})`).join(', ')}`)));
     return vacant || !living.length ? entry(null, 0) : living.map(entry);
   });
   return sheet({ title: 'สมุดทะเบียนหอ', onClose: close },

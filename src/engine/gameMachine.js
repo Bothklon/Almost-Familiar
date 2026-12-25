@@ -345,6 +345,13 @@ export function createGameMachine(data) {
       if (!activeVisitor(c.s)) return reject('NO_VISITOR');
       c.ev.push({ type: EVENT.SFX, name: 'paper_flip' });
       if (!c.s.tutorial) onRegistryView(c.s, floor, nightCfg(c.s), c.ev, c.rng, nightConfig);
+      else if (!c.s.tutorial.twist && !c.s.tutorial.registryHintShown) {
+        const line = data.night0.queues[c.s.queueIndex]?.registryMentorLine;
+        if (line) {
+          c.s.tutorial.registryHintShown = true;
+          c.ev.push({ type: EVENT.MENTOR_LINE, text: line });
+        }
+      }
     },
     [ACTION.OPEN_BULLETIN](c) {
       c.ev.push({ type: EVENT.SFX, name: 'paper_flip' });

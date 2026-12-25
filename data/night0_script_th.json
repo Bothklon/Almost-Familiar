@@ -30,6 +30,7 @@
         "ADMIT"
       ],
       "mentorIntro": "คนแรก ง่ายๆ ดูบัตร ดูสมุด ตรงกันก็เปิด",
+      "registryMentorLine": "ชื่อตัวแดงคือคนเก่า ย้ายออกแล้ว โผล่มาคือตัวปลอม",
       "wrongDecisionLine": "ใจเย็น บัตรตรง สมุดตรง คนจริงแน่นอน",
       "docTamper": [],
       "physicalZones": {},
@@ -41,7 +42,7 @@
         },
         {
           "target": "book",
-          "text": "เปิดสมุดทะเบียน เทียบชื่อกับห้อง",
+          "text": "เทียบชื่อกับห้อง คนที่ย้ายออกแล้วห้ามให้เข้า",
           "doneOn": "OPEN_REGISTRY"
         },
         {
@@ -99,8 +100,8 @@
         "BULLETIN",
         "DENY"
       ],
-      "mentorIntro": "คนนี้สุภาพ ยิ้มแย้ม พี่ขนลุกเลย ลองตรวจดู",
-      "wrongDecisionLine": "เดี๋ยว ต้นไม่เคยใจดีกับใคร ดูตาอีกที",
+      "mentorIntro": "คนนี้แปลกๆ ตานิ่งมาก ไม่กะพริบเลย ลองตรวจดู",
+      "wrongDecisionLine": "เดี๋ยว ตาเขาไม่มีแสงเลยนะ ลองซูมดูอีกที",
       "docTamper": [],
       "anomalousDialogue": true,
       "physicalZones": {

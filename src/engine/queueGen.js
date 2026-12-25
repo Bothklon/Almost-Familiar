@@ -2,7 +2,7 @@ import { GUEST_TYPE, INSPECT_ZONES, ROOM_STATUS, ZONE_STATE } from '../core/cons
 import { deepClone, hasMovedOut } from '../core/state.js';
 import { residentsOf, roomsWithStatus } from './dormSim.js';
 import { makeHorrorProfile } from './horrorDirector.js';
-import { chooseLine, isOpen, speakAs } from './lines.js';
+import { chooseLine, isOpen, speak, speakAs } from './lines.js';
 
 const { RESIDENT, RIDER, OVERNIGHT_GUEST } = GUEST_TYPE;
 
@@ -162,8 +162,15 @@ const LINE_TYPES = {
   [OVERNIGHT_GUEST]: ['ALREADY_INSIDE_CHAT', 'WRONG_TONE']
 };
 
-const greet = (state, rng, person, guestType, roster) =>
-  speakAs(state, rng, person, 'greetings', `texts:greetings:${guestType}`, roster.texts.greetings[guestType]);
+const greet = (state, rng, person, guestType, roster, isMimic = false) => {
+  if (isMimic && guestType === RESIDENT && roster.texts.greetings.MIMIC?.length) {
+    return speak(state, rng, 'texts:greetings:MIMIC', roster.texts.greetings.MIMIC);
+  }
+  if (!isMimic && person?.quirkProfile?.strictGreetings && person.quirkProfile.greetings?.length) {
+    return speak(state, rng, `${person.id}:greetings`, person.quirkProfile.greetings);
+  }
+  return speakAs(state, rng, person, 'greetings', `texts:greetings:${guestType}`, roster.texts.greetings[guestType]);
+};
 
 /** resident คือเจ้าของชื่อที่ถูกอ้าง: ตัวลูกบ้านเอง ลูกค้าของไรเดอร์ หรือเจ้าของห้องที่แขกมาค้าง */
 export function buildVisitor({
@@ -220,7 +227,7 @@ export function buildVisitor({
     lineContradiction,
     physicalZones: makeZones({ person, isMimic, anomalies, zones }),
     horrorProfile: makeHorrorProfile({ isMimic, severity, nightCfg, nightConfig, rng }),
-    greeting: greet(state, rng, person, guestType, roster),
+    greeting: greet(state, rng, person, guestType, roster, isMimic),
     dialogueBudget: nightConfig.rules.dialogueBudget
   });
 }
@@ -241,7 +248,7 @@ export function buildScriptedVisitor(entry, index, state, data, rng) {
       horrorProfile: {
         audioCutoffOnEnter: false, audioCutoffOnInspect: isMimic, uncannyDelayMs: rng.int(min, max), counterReactionChance: 0
       },
-      greeting: greet(state, rng, resident, entry.guestType, roster),
+      greeting: entry.greeting ?? greet(state, rng, resident, entry.guestType, roster, isMimic),
       dialogueBudget: nightConfig.rules.dialogueBudget
     }),
     stubTag: entry.stubTag
