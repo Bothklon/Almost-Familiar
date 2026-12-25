@@ -81,9 +81,10 @@ test('buildShareText formats Thai summary cleanly for campaign and endless', () 
 test('index.html has OG meta tags, favicon.svg, and valid manifest.json', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /property="og:title"/);
-  assert.match(html, /property="og:image"/);
+  assert.match(html, /property="og:image" content="https:\/\/bothklon\.github\.io\/Almost-Familiar\/og-cover\.png"/);
   assert.match(html, /rel="manifest" href="\.\/manifest\.json"/);
   assert.match(html, /rel="icon" type="image\/svg\+xml" href="\.\/favicon\.svg"/);
+  assert.ok(fs.existsSync(new URL('../og-cover.png', import.meta.url)));
 
   const manifest = JSON.parse(fs.readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
   assert.equal(manifest.display, 'standalone');
