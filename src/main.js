@@ -55,14 +55,14 @@ function startGame(data) {
   const visitorUi = () => ({
     bubble: null, mentorLine: null, mood: 'neutral', gaze: { x: 0, y: 0 }, talking: false, waiting: false, lens: null, walking: false, leaving: null, doorLocked: false, rush: null
   });
-  const ui = { ...visitorUi(), sheet: null, floor: 1, blinds: 0, typing: null, held: new Set(), confirm: null, toast: null };
+  const ui = { ...visitorUi(), sheet: null, floor: 1, blinds: 0, typing: null, held: new Set(), confirm: null, toast: null, titleOpened: false, titleClean: false };
   let pointer = null;
   let saveWarned = false;
   let scare = null;
   let arrive = null; // จบท่าเดินเข้า แล้วทักทาย
 
   // ---------- เวลา: แยกกลุ่มเพื่อยกเลิกได้เมื่อเปลี่ยนฉาก ----------
-  const timers = { visitor: new Set(), flow: new Set(), line: new Set() };
+  const timers = { visitor: new Set(), flow: new Set(), line: new Set(), ambient: new Set() };
   function later(group, ms, fn) {
     const id = setTimeout(() => { timers[group].delete(id); fn(); render(); }, ms);
     timers[group].add(id);
@@ -114,7 +114,7 @@ function startGame(data) {
     later('flow', RUSH.stopMs, () => { ui.mood = 'annoyed'; audio.cutoff(); fx('fx-cutoff', true); });
     later('flow', RUSH.leapMs, () => {
       ui.sheet = null;
-      audio.play('glassBang'); // เสียงชั่วคราว รอเสียงจริงจากทีมเสียง
+      audio.play('monsterLunge');
       scare = renderJumpscare(monster);
       scare.classList.toggle('play-anyway', fullMotion());
       app.append(scare);
@@ -276,6 +276,7 @@ function startGame(data) {
   // เครื่องที่ตั้งลดภาพเคลื่อนไหวไว้จะเห็นเป็นภาพนิ่งทีละจังหวะ เปิดแบบเต็มได้จากเมนู
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const fullMotion = () => app.classList.contains('play-anyway');
+  const motionEnabled = () => !reducedMotion.matches || fullMotion();
   try { fx('play-anyway', browserStorage()?.getItem(MOTION_KEY) === 'full'); } catch { /* ใช้ค่าตามเครื่อง */ }
   function toggleMotion() {
     fx('play-anyway', !fullMotion());
@@ -285,9 +286,24 @@ function startGame(data) {
   const motionButton = () => reducedMotion.matches
     && choice(fullMotion() ? 'ภาพเคลื่อนไหว: เต็ม' : 'ภาพเคลื่อนไหว: ลดตามเครื่อง', toggleMotion);
   function toTitle() {
+    ui.titleOpened = true;
+    ui.titleClean = false;
     if (state.phase === PHASE.ENDING) { dispatch({ type: ACTION.GO_TITLE }); return; }
     state = storage.load();
     resetScene();
+    render();
+  }
+  function openTitleTape() {
+    if (ui.titleOpened) return;
+    audio.unlock();
+    playTransition(() => {
+      ui.titleOpened = true;
+      ui.titleClean = false;
+      render();
+    });
+  }
+  function toggleTitleClean() {
+    ui.titleClean = !ui.titleClean;
     render();
   }
   function start(type) {
@@ -296,9 +312,41 @@ function startGame(data) {
     ui.confirm = go;
     openSheet('confirm');
   }
+  function showToast(msg) {
+    toast(msg);
+    render();
+  }
+  function playTransition(fn) {
+    audio.play('vhsTapeClick');
+    if (!motionEnabled()) { fn(); return; }
+    const sweep = h('div', { class: 'vhs-sweep', 'aria-hidden': 'true' });
+    app.append(sweep);
+    later('flow', 250, () => { sweep.remove(); fn(); });
+  }
+  function scheduleTitleAmbient() {
+    clearTimers('ambient');
+    if (state.phase !== PHASE.TITLE) return;
+    const waitMs = 8000 + Math.floor(Math.random() * 4000);
+    const id = setTimeout(() => {
+      timers.ambient.delete(id);
+      if (state.phase !== PHASE.TITLE || !screenNode) return;
+      screenNode.classList.add('is-neon-flicker');
+      audio.play('neonFlicker');
+      const f1 = setTimeout(() => { timers.ambient.delete(f1); screenNode?.classList.remove('is-neon-flicker'); }, 340);
+      timers.ambient.add(f1);
+      if (motionEnabled() && Math.random() < 0.1) {
+        screenNode.classList.add('is-booth-flash');
+        audio.play('tapeGlitchTick');
+        const f2 = setTimeout(() => { timers.ambient.delete(f2); screenNode?.classList.remove('is-booth-flash'); }, 80);
+        timers.ambient.add(f2);
+      }
+      scheduleTitleAmbient();
+    }, waitMs);
+    timers.ambient.add(id);
+  }
 
   // ---------- โครงหน้าจอ ----------
-  const ctx = { data, machine, dispatch, openSheet, close: closeSheet, showFloor, start, toTitle, toggleMute, motionButton };
+  const ctx = { data, machine, dispatch, openSheet, close: closeSheet, showFloor, start, toTitle, toggleMute, motionButton, playTransition, showToast, openTitleTape, toggleTitleClean };
   const booth = createBoothView(data);
   // แตะฉากเพื่อข้ามท่าเดิน
   booth.node.addEventListener('click', () => {
@@ -331,6 +379,15 @@ function startGame(data) {
       choice('เล่นต่อ', closeSheet), choice(state.muted ? 'เปิดเสียง' : 'ปิดเสียง', toggleMute), motionButton(),
       choice('เลี้ยงกาแฟผู้พัฒนา (QR)', () => openSheet('support')),
       choice('กลับหน้าแรก (คืนนี้เริ่มใหม่)', toTitle)),
+    settings: () => sheet({ title: 'ตั้งค่า', onClose: closeSheet, cls: 'on-top' },
+      choice(state.muted ? 'เสียง: ปิดอยู่' : 'เสียง: เปิดอยู่', toggleMute),
+      motionButton(),
+      choice('ปิด', closeSheet)),
+    newGame: () => sheet({ title: 'เริ่มเกมใหม่', onClose: closeSheet, cls: 'on-top' },
+      state.resumePhase && h('p', { class: 'support-text' }, `เริ่มใหม่จะทับเซฟ${nightLabel(state, data)} (สถิติและโหมดที่ปลดล็อกแล้วยังอยู่)`),
+      bigButton('เริ่มคืน 0 (สอนเล่น)', () => { closeSheet(); playTransition(() => dispatch({ type: ACTION.START_NEW_GAME, seed: newSeed() })); }, { style: 'width:100%;margin-bottom:12px', 'data-sfx': 'custom' }),
+      state.tutorialDone && choice('ข้ามไปเริ่มคืน 1', () => { closeSheet(); playTransition(() => dispatch({ type: ACTION.START_NIGHT_ONE, seed: newSeed() })); }),
+      choice('ยกเลิก', closeSheet)),
     support: () => sheet({ title: 'เลี้ยงกาแฟผู้พัฒนา', onClose: closeSheet, cls: 'on-top support-sheet' },
       h('p', { class: 'support-text' }, 'เกมนี้เล่นฟรีทุกส่วน ถ้าชอบ เลี้ยงกาแฟ Bothklon สักแก้วได้ตามสะดวก'),
       h('img', { src: './donate-qr.jpg', alt: 'QR พร้อมเพย์ เลี้ยงกาแฟผู้พัฒนา Bothklon', class: 'donate-img', width: 2360, height: 2328 }),
@@ -397,6 +454,8 @@ function startGame(data) {
       app.append(screen);
       screen.scrollTop = scroll;
     }
+    if (phase === PHASE.TITLE) { if (!timers.ambient.size) scheduleTitleAmbient(); }
+    else clearTimers('ambient');
     renderSheet(view);
     toastNode.hidden = !ui.toast;
     toastNode.textContent = ui.toast ?? '';
@@ -406,7 +465,10 @@ function startGame(data) {
   // ---------- อินพุตส่วนกลาง ----------
   app.addEventListener('pointerdown', (e) => { pointer = { x: e.clientX, y: e.clientY }; }, true);
   for (const type of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(type, () => audio.unlock(), true);
-  app.addEventListener('click', (e) => { if (e.target.closest('button')) audio.play('uiClick'); }, true);
+  app.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (btn && btn.dataset.sfx !== 'custom') audio.play('uiClick');
+  }, true);
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (state.phase === PHASE.INSPECT_ZOOM) dispatch({ type: ACTION.CLOSE_INSPECT });

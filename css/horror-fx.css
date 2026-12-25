@@ -83,6 +83,43 @@
 @keyframes walk-right-cuts { 0% { transform: translateX(34%); } 40% { transform: translateX(76%); } 80%, 100% { transform: translateX(140%); } }
 @keyframes walk-left-cuts { 0% { transform: translateX(-34%); } 40% { transform: translateX(-76%); } 80%, 100% { transform: translateX(-140%); } }
 
+/* Title screen ambient life: breached room flickers, guard booth neon buzzes, 1-frame eye flash & VHS play flash. */
+.facade-room.is-breached .facade-pane { animation: room-breach 5.4s steps(1) infinite; }
+.facade-booth-lamp { animation: booth-buzz 9.5s steps(1) infinite; }
+.facade.is-eye-flash .facade-eye-flash { opacity: 1; }
+.title-screen.fx-tape-play .title-footage .cam-strips,
+.title-screen.fx-tape-open .title-footage .cam-strips,
+.title-screen.fx-tape-open .cam-strips { animation: tape-play-flash .25s steps(1) both; }
+.title-tap-prompt { animation: tap-blink 2.4s steps(1) infinite; }
+.title-screen.is-clean .title-dock { opacity: 0; transform: translateY(24px); pointer-events: none; }
+.title-screen.is-clean .title-scrim { opacity: .24; }
+.title-screen.is-revealing .title-dock { animation: dock-rise .28s cubic-bezier(.2, .85, .3, 1) both; }
+@keyframes room-breach { 0%, 66%, 72%, 88%, 100% { opacity: 1; } 68%, 70% { opacity: .28; } 89% { opacity: .45; } }
+@keyframes booth-buzz { 0%, 84%, 88%, 100% { opacity: 1; } 85% { opacity: .45; } 87% { opacity: .72; } }
+@keyframes tape-play-flash { 0% { transform: translateY(-220px); opacity: .95; } 33% { transform: translate(12px, 40px); opacity: 1; } 66% { transform: translate(-10px, 240px); opacity: .9; } 100% { transform: translateY(420px); opacity: 0; } }
+@keyframes tap-blink { 0%, 62%, 100% { opacity: .95; } 64%, 92% { opacity: .28; } }
+@keyframes dock-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+
+/* VHS Loop: Intro (insert tape) & Outro (crack -> camera drop -> stop -> 0.8s silence -> place tape down). */
+.vhs-tape-crack, .vhs-label-crease, .vhs-hand-break { opacity: 0; pointer-events: none; }
+.tape-scene-svg.is-cracked .vhs-tape-crack, .tape-scene.is-cracked .vhs-tape-crack,
+.tape-scene-svg.is-creased .vhs-label-crease, .tape-scene.is-creased .vhs-label-crease,
+.tape-scene-svg.is-hand-break .vhs-hand-break, .tape-scene.is-hand-break .vhs-hand-break { opacity: 1; }
+.vhs-tape-rig, .vhs-hand, .vhs-flap, .outro-camera { transform-box: fill-box; transform-origin: 50% 50%; }
+.tape-scene.is-inserting .vhs-tape-rig { animation: tape-insert 1.15s cubic-bezier(.24, .82, .28, 1) both; }
+.tape-scene.is-inserting .vhs-flap { animation: vhs-flap-open 1.15s steps(1) both; }
+.tape-scene.is-inserting .vhs-led { fill: #74C69D; }
+.tape-scene.is-placing .vhs-tape-rig { animation: tape-place 1.05s cubic-bezier(.22, .8, .3, 1) both; }
+.tape-scene.is-placing .vhs-hand { animation: hand-withdraw 1.4s ease-in both; }
+.outro-stage.is-cracking .cam-crack-lines { animation: crack-snap .22s steps(1) both; }
+.outro-stage.is-dropping .outro-camera { animation: cam-drop .65s cubic-bezier(.55, .05, .68, .53) both; }
+@keyframes tape-insert { 0% { transform: none; opacity: 1; } 72% { transform: translateY(-192px) scale(.84); opacity: 1; } 100% { transform: translateY(-218px) scale(.8); opacity: 0; } }
+@keyframes vhs-flap-open { 0%, 28% { transform: none; } 30%, 88% { transform: scaleY(.18); } 90%, 100% { transform: none; } }
+@keyframes tape-place { 0% { transform: translateY(-180px) scale(.86); opacity: 0; } 25% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes hand-withdraw { 0%, 62% { transform: none; opacity: 1; } 100% { transform: translateY(240px); opacity: 0; } }
+@keyframes crack-snap { 0% { opacity: 0; transform: scale(1.04); } 45% { opacity: 1; transform: translate(-5px, 4px); } 100% { opacity: 1; transform: none; } }
+@keyframes cam-drop { 0% { transform: none; } 35% { transform: rotate(-6deg) translateY(8px); } 75% { transform: rotate(-15deg) translateY(34px); } 100% { transform: rotate(-12deg) translateY(26px); } }
+
 @media (prefers-reduced-motion: reduce) {
   .scare:not(.play-anyway), .scare:not(.play-anyway) *, .mon * { animation: none !important; }
   .app:not(.play-anyway) * { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }

@@ -4,7 +4,7 @@ import { endlessLevel } from '../engine/endless.js';
 import { chosenNote, loreLines, nightStory, notePending, survivors } from '../engine/story.js';
 import { bigButton, chatMessage, choice, h, nightLabel } from './dom.js';
 import { bulletinContent } from './deskView.js';
-import { renderDormFacade } from './sceneArt.js';
+import { renderDormFacade, renderIcon } from './sceneArt.js';
 
 const ENDING_TITLE = {
   [ENDING.PERFECT]: 'หอปลอดภัยครบทุกห้อง', [ENDING.SURVIVED]: 'รอดครบ 15 คืน', [ENDING.PARANOID]: 'รอด แต่ระแวงเกินไป',
@@ -63,21 +63,84 @@ export function endingScreen({ state, data, toTitle, openSheet }) {
       choice('เลี้ยงกาแฟผู้พัฒนา (QR)', () => openSheet('support'))));
 }
 
-export function titleScreen({ state, data, dispatch, start, toggleMute, motionButton, openSheet }) {
+export function titleScreen({ state, data, ui, dispatch, start, toggleMute, openSheet, playTransition, openTitleTape, toggleTitleClean }) {
   const best = endlessLevel(state.bestEndlessNight, data.nightConfig);
   const canContinue = Boolean(state.resumePhase);
-  const fresh = canContinue ? choice : bigButton;
-  return h('div', { class: 'title-screen' },
-    h('div', { class: 'title-art' }, renderDormFacade({ watcher: '302' })),
-    h('div', { class: 'title-card' },
+  const unlockedEndless = Boolean(state.campaignCleared);
+  const warnLimit = data.nightConfig.rules.ownerWarningLimit;
+  const rooms = canContinue ? Object.fromEntries(ROOM_IDS.map((id) => [id, state.rooms[id].status])) : {};
+  const safeCount = ROOM_IDS.filter((id) => state.rooms[id].status === 'SAFE').length;
+  const hasBreach = canContinue && ROOM_IDS.some((id) => state.rooms[id].status === 'BREACHED');
+  const isClean = !ui.titleOpened || ui.titleClean;
+
+  const heroAction = canContinue
+    ? () => playTransition(() => dispatch({ type: ACTION.CONTINUE }))
+    : () => playTransition(() => start(state.tutorialDone ? ACTION.START_NIGHT_ONE : ACTION.START_NEW_GAME));
+  const heroMain = canContinue
+    ? `▶ เล่นต่อ · ${nightLabel(state, data)}`
+    : (state.tutorialDone ? '▶ เริ่มคืน 1' : '▶ เริ่มกะแรก');
+  const heroMeta = canContinue
+    ? `ใบเตือน ${state.ownerWarnings}/${warnLimit} · ห้องปลอดภัย ${safeCount}/${ROOM_IDS.length}`
+    : (state.tutorialDone ? 'เริ่มรอบใหม่ 15 คืน' : 'เข้ากะคืนแรก · สอนวิธีตรวจ');
+
+  const newGameAction = () => {
+    if (canContinue || state.tutorialDone) openSheet('newGame');
+    else playTransition(() => start(ACTION.START_NEW_GAME));
+  };
+  const endlessAction = () => playTransition(() => start(ACTION.START_ENDLESS));
+
+  // Smart Hiding: เปิดครั้งแรกโชว์ปุ่มเดียว, มีเซฟโชว์เริ่มใหม่, จบ 15 คืนเพิ่มโหมดไร้สิ้นสุด
+  const showNewGame = canContinue || state.tutorialDone || unlockedEndless;
+  const showEndless = unlockedEndless;
+  const subRowCls = `title-sub-row${showNewGame && showEndless ? '' : ' is-single'}`;
+
+  const screen = h('div', {
+    class: `title-screen is-pro${hasBreach ? ' has-breach' : ''}${isClean ? ' is-clean-view' : ''}`,
+    onclick: (e) => {
+      if (!ui.titleOpened && !e.target.closest('button')) openTitleTape();
+    }
+  },
+    h('div', { class: 'title-art' },
+      renderDormFacade({ rooms, watcher: canContinue ? null : '302', time: 'night', tall: true }),
+      h('div', { class: 'title-booth-eyes', 'aria-hidden': 'true' })),
+    h('div', { class: 'title-cam-overlay', 'aria-hidden': 'true' }),
+    h('header', { class: 'title-topbar' },
+      h('div', { class: 'title-rec' },
+        h('span', { class: 'rec-dot', 'aria-hidden': 'true' }),
+        h('span', {}, `REC · CAM_00 · ${canContinue ? (state.clock || '00:55') : '00:55'}`)),
+      h('div', { class: 'title-icons' },
+        ui.titleOpened && h('button', {
+          class: `title-icon-btn${ui.titleClean ? ' is-active' : ''}`, type: 'button',
+          'aria-label': ui.titleClean ? 'แสดงเมนู' : 'ซ่อนเมนูชั่วคราว',
+          onclick: toggleTitleClean
+        }, renderIcon(ui.titleClean ? 'eyeOff' : 'eye')),
+        h('button', {
+          class: 'title-icon-btn', type: 'button',
+          'aria-label': state.muted ? 'เปิดเสียง' : 'ปิดเสียง',
+          onclick: toggleMute
+        }, renderIcon(state.muted ? 'mute' : 'sound')),
+        h('button', {
+          class: 'title-icon-btn', type: 'button',
+          'aria-label': 'ตั้งค่า',
+          onclick: () => openSheet('settings')
+        }, renderIcon('settings')))),
+    h('div', { class: 'title-brand' },
       h('h1', {}, 'หน้าคุ้นนะ แต่...'),
-      h('p', { class: 'title-en' }, 'Almost Familiar · เทปกะดึก หน้าป้อมยาม'),
-      h('p', { class: 'title-credit' }, 'โดย Bothklon · เล่นฟรี')),
-    h('div', { class: 'title-menu' },
-      canContinue && bigButton(`เล่นต่อ ${nightLabel(state, data)}`, () => dispatch({ type: ACTION.CONTINUE })),
-      fresh('เริ่มเกมใหม่ (คืน 0)', () => start(ACTION.START_NEW_GAME)),
-      state.tutorialDone && choice('เริ่มคืน 1', () => start(ACTION.START_NIGHT_ONE)),
-      state.campaignCleared && choice(best ? `Endless Mode (สถิติ #${best})` : 'Endless Mode', () => start(ACTION.START_ENDLESS)),
-      choice(state.muted ? 'เสียง: ปิดอยู่' : 'เสียง: เปิดอยู่', toggleMute), motionButton(),
-      choice('เลี้ยงกาแฟผู้พัฒนา (QR)', () => openSheet('support'))));
+      h('p', { class: 'title-sub' }, 'ALMOST FAMILIAR · เทปกะดึก หน้าป้อมยาม')),
+    !ui.titleOpened
+      ? h('button', { class: 'title-tap-prompt', type: 'button', 'data-sfx': 'custom', onclick: openTitleTape }, '[ แตะหน้าจอเพื่อเปิดเทป ]')
+      : h('div', { class: 'title-dock' },
+          h('button', { class: 'title-hero-btn', type: 'button', 'data-sfx': 'custom', onclick: heroAction },
+            h('span', { class: 'hero-main' }, heroMain),
+            h('small', { class: 'hero-meta' }, heroMeta)),
+          (showNewGame || showEndless) && h('div', { class: subRowCls },
+            showNewGame && h('button', { class: 'title-sec-btn', type: 'button', onclick: newGameAction },
+              h('span', {}, 'เริ่มเกมใหม่'),
+              h('small', {}, state.tutorialDone ? 'เลือกคืน 0 / คืน 1' : 'เริ่มจากคืน 0')),
+            showEndless && h('button', { class: 'title-sec-btn', type: 'button', 'data-sfx': 'custom', onclick: endlessAction },
+              h('span', {}, 'โหมดไร้สิ้นสุด'),
+              h('small', {}, best ? `สถิติ #${best}` : 'ปลดล็อกแล้ว'))),
+          h('footer', { class: 'title-footer' },
+            h('button', { class: 'title-coffee-pill', type: 'button', onclick: () => openSheet('support') }, '☕ เลี้ยงกาแฟ'))));
+  return screen;
 }
