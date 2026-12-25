@@ -405,7 +405,7 @@ export function endingScreen({ state, data, ui, toTitle, openSheet, copyShare })
       choice('เลี้ยงกาแฟผู้พัฒนา (QR)', () => openSheet('support'))));
 }
 
-export function titleScreen({ state, data, ui, dispatch, start, toggleMute, openSheet, playTransition, openTitleTape, toggleTitleClean }) {
+export function titleScreen({ state, data, ui, dispatch, start, toggleMute, openSheet, playTransition, openTitleTape, toggleTitleClean, triggerInstall }) {
   if (!ui.titleOpened) {
     return tapeIntroScreen({
       state, meta: ui.tapeMeta, inserting: ui.tapeInserting, toggleMute, openTitleTape
@@ -492,6 +492,12 @@ export function titleScreen({ state, data, ui, dispatch, start, toggleMute, open
           h('footer', { class: 'title-footer' },
             showArchive && h('button', { class: 'title-archive-pill', type: 'button', onclick: () => openSheet('archive') },
               `แฟ้มฉากจบ ${seenCount}/${ALL_ENDINGS.length}`),
+            h('button', { class: `title-cloud-pill${ui.cloud?.session ? ' is-on' : ''}`, type: 'button', onclick: () => openSheet('cloud') },
+              ui.cloud?.session ? '☁️ ซิงก์แล้ว' : '☁️ เซฟออนไลน์'),
+            !ui.pwa?.isStandalone && h('button', {
+              class: 'title-install-pill', type: 'button',
+              onclick: () => (ui.pwa?.canPrompt ? triggerInstall?.() : openSheet('installGuide'))
+            }, '📲 ติดตั้ง'),
             h('button', { class: 'title-coffee-pill', type: 'button', onclick: () => openSheet('support') }, '☕ เลี้ยงกาแฟ'))));
   return screen;
 }

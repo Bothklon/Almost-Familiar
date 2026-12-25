@@ -1,10 +1,14 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { atNight, campaign, has, loadThai, perfect } from './helpers.mjs';
 import { createStorage } from '../src/core/storage.js';
-import { planRush } from '../src/engine/monsterRush.js';
+import {
+  askMonsterQuestion, createMonsterQaSession, inspectMonsterZone, monsterQuestionsLeft, planRush
+} from '../src/engine/monsterRush.js';
 
 const RULES = loadThai().nightConfig.rules;
+const MONSTER_QA = JSON.parse(readFileSync(new URL('../data/monster_qa_th.json', import.meta.url), 'utf8'));
 
 /** เล่นหนึ่งคืน คืนรายการอีเวนต์ของแต่ละครั้งที่คิวขยับ */
 function playNight(s) {
@@ -81,4 +85,36 @@ test('ตัวไม่ปลอม: เซฟจำตัวที่เจอ
   json = JSON.stringify(old);
   assert.deepEqual(store.load().monstersMet, []);
   assert.equal(store.load().rush, null);
+});
+
+test('ตัวไม่ปลอม Q&A: สร้างเซสชัน ถามครบทุกข้อ ส่องตรวจได้ และกันถามซ้ำครบทั้ง 5 ตัว', () => {
+  for (const id of RULES.monsterRush.ids) {
+    const session = createMonsterQaSession(id, MONSTER_QA);
+    assert.ok(session, `ต้องสร้างเซสชันของ ${id} ได้`);
+    assert.ok(session.name.length > 0);
+    assert.ok(session.afterLunge.length > 0);
+    assert.ok(session.onInspect.length > 0);
+    assert.ok(session.onDeny.length > 0);
+    assert.equal(monsterQuestionsLeft(session), session.questions.length);
+
+    for (const q of session.questions) {
+      const reply = askMonsterQuestion(session, q.id);
+      assert.ok(reply);
+      assert.equal(reply.reply, q.reply);
+      assert.equal(askMonsterQuestion(session, q.id), null, 'ห้ามถามข้อเดิมซ้ำ');
+    }
+    assert.equal(monsterQuestionsLeft(session), 0);
+    assert.equal(session.log.length, session.questions.length);
+
+    const look = inspectMonsterZone(session, 'eyes');
+    assert.ok(look);
+    assert.equal(look.line, session.onInspect);
+    assert.equal(session.inspectedZones.eyes, true);
+    assert.equal(inspectMonsterZone(session, 'unknown_zone'), null);
+
+    session.closing = true;
+    assert.equal(inspectMonsterZone(session, 'teeth'), null, 'กำลังปิดประตูต้องส่องเพิ่มไม่ได้');
+  }
+  assert.equal(createMonsterQaSession('unknown', MONSTER_QA), null);
+  assert.equal(createMonsterQaSession('grin', null), null);
 });

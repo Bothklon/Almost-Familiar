@@ -10,27 +10,37 @@ import { renderPortraitSVG } from './svgRig.js';
 
 export const unreadShown = (state, ui) => state.chat.filter((m) => !m.read && !ui.held.has(m.id)).length;
 
-export function createDeskView({ dispatch, openSheet, openRegistry }) {
+export function createDeskView({ dispatch, openSheet, openRegistry, monsterActions }) {
+  let monsterMode = false;
   const book = iconButton({ icon: 'book', label: 'สมุดหอ', guide: 'book', onclick: openRegistry });
   const phone = iconButton({ icon: 'phone', label: 'ไลน์กลุ่ม', guide: 'phone', onclick: () => dispatch({ type: ACTION.OPEN_LINE }) && openSheet('line') });
   const notice = iconButton({ icon: 'notice', label: 'ประกาศ', onclick: () => dispatch({ type: ACTION.OPEN_BULLETIN }) && openSheet('bulletin') });
   const open = iconButton({ cls: 'btn-open', icon: 'open', label: 'เปิดประตู', guide: 'admit', onclick: () => dispatch({ type: ACTION.ADMIT }) });
-  const deny = iconButton({ cls: 'btn-deny', icon: 'deny', label: 'ปฏิเสธ', guide: 'deny', onclick: () => dispatch({ type: ACTION.DENY }) });
+  const deny = iconButton({ cls: 'btn-deny', icon: 'deny', label: 'ปฏิเสธ', guide: 'deny', onclick: () => (monsterMode ? monsterActions.deny() : dispatch({ type: ACTION.DENY })) });
   const node = h('section', { class: 'desk', 'aria-label': 'โต๊ะป้อมยาม' },
     h('div', { class: 'tools' }, book.node, phone.node, notice.node), h('div', { class: 'decide' }, open.node, deny.node));
   return {
     node,
     update({ state, ui }) {
-      const active = Boolean(currentVisitor(state)) && state.phase === PHASE.QUEUE_ACTIVE && !ui.walking && twistAcceptsInput(state);
+      const inMonsterQa = Boolean(ui.monsterQa) && !ui.monsterQa.closing;
+      monsterMode = inMonsterQa;
+      const active = Boolean(currentVisitor(state)) && state.phase === PHASE.QUEUE_ACTIVE && !ui.walking && !ui.rush && twistAcceptsInput(state);
       for (const [button, feature] of [[book, FEATURE.REGISTRY], [phone, FEATURE.LINE], [notice, FEATURE.BULLETIN], [open, FEATURE.ADMIT], [deny, FEATURE.DENY]]) {
-        button.node.hidden = !isUnlocked(state, feature);
+        button.node.hidden = !inMonsterQa && !isUnlocked(state, feature);
         button.node.disabled = !active;
       }
       const unread = unreadShown(state, ui);
       phone.setBadge(unread || null);
       phone.setLabel(ui.typing ? 'กำลังพิมพ์...' : 'ไลน์กลุ่ม');
-      open.node.disabled = !active || ui.doorLocked;
-      open.node.classList.toggle('is-locked', ui.doorLocked);
+      if (inMonsterQa) {
+        open.node.disabled = true;
+        open.node.classList.add('is-locked');
+        deny.node.hidden = false;
+        deny.node.disabled = ui.waiting;
+      } else {
+        open.node.disabled = !active || ui.doorLocked;
+        open.node.classList.toggle('is-locked', ui.doorLocked);
+      }
     }
   };
 }

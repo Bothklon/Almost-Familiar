@@ -2,6 +2,7 @@
 import { ACTION, FEATURE, PHASE } from '../core/constants.js';
 import { currentVisitor } from '../engine/gameMachine.js';
 import { questionsLeft } from '../engine/inspector.js';
+import { monsterQuestionsLeft } from '../engine/monsterRush.js';
 import { isUnlocked, twistAcceptsInput } from '../engine/tutorial.js';
 import { choice, h, iconButton, sheet } from './dom.js';
 import { renderPortraitSVG } from './svgRig.js';
@@ -12,29 +13,32 @@ const DOCS = [
   { doc: 'orderSlip', icon: 'slip', aria: 'สลิปออเดอร์' }
 ];
 
-export function createTrayView({ dispatch, openSheet }) {
+export function createTrayView({ dispatch, openSheet, monsterActions }) {
+  let monsterMode = false;
   const docs = DOCS.map((d) => ({
     ...d, button: iconButton({ ...d, onclick: () => dispatch({ type: ACTION.OPEN_DOC, doc: d.doc }) && openSheet(d.doc) })
   }));
   const talk = iconButton({ icon: 'talk', label: 'พูดคุย', guide: 'talk', onclick: () => openSheet('talk') });
-  const inspect = iconButton({ icon: 'inspect', label: 'ขอตรวจ', guide: 'inspect', onclick: () => dispatch({ type: ACTION.OPEN_INSPECT }) });
+  const inspect = iconButton({ icon: 'inspect', label: 'ขอตรวจ', guide: 'inspect', onclick: () => (monsterMode ? monsterActions.openInspect() : dispatch({ type: ACTION.OPEN_INSPECT })) });
   const node = h('section', { class: 'tray', 'aria-label': 'ช่องเอกสาร' },
     h('div', { class: 'docs' }, docs.map((d) => d.button.node)), talk.node, inspect.node);
   return {
     node,
     update({ state, ui }) {
+      const inMonsterQa = Boolean(ui.monsterQa) && !ui.monsterQa.closing;
+      monsterMode = inMonsterQa;
       const v = currentVisitor(state);
-      const active = Boolean(v) && state.phase === PHASE.QUEUE_ACTIVE && !ui.walking && twistAcceptsInput(state);
+      const active = Boolean(v) && state.phase === PHASE.QUEUE_ACTIVE && !ui.walking && !ui.rush && twistAcceptsInput(state);
       for (const d of docs) {
-        d.button.node.hidden = !v?.documents[d.doc] || !isUnlocked(state, FEATURE.DOCS);
+        d.button.node.hidden = inMonsterQa || !v?.documents[d.doc] || !isUnlocked(state, FEATURE.DOCS);
         d.button.node.disabled = !active;
       }
-      talk.node.hidden = !isUnlocked(state, FEATURE.TALK);
-      talk.node.disabled = !active || ui.waiting;
-      talk.setBadge(v ? questionsLeft(v) : null, true);
-      inspect.node.hidden = !isUnlocked(state, FEATURE.INSPECT);
-      inspect.node.disabled = !active || ui.waiting;
-      inspect.setBadge(v && isUnlocked(state, FEATURE.TOLERANCE) ? Math.max(0, state.nightTolerance) : null, true);
+      talk.node.hidden = !inMonsterQa && !isUnlocked(state, FEATURE.TALK);
+      talk.node.disabled = inMonsterQa ? ui.waiting : (!active || ui.waiting);
+      talk.setBadge(inMonsterQa ? monsterQuestionsLeft(ui.monsterQa) : (v ? questionsLeft(v) : null), true);
+      inspect.node.hidden = !inMonsterQa && !isUnlocked(state, FEATURE.INSPECT);
+      inspect.node.disabled = inMonsterQa ? ui.waiting : (!active || ui.waiting);
+      inspect.setBadge(inMonsterQa ? null : (v && isUnlocked(state, FEATURE.TOLERANCE) ? Math.max(0, state.nightTolerance) : null), true);
     }
   };
 }
@@ -60,7 +64,17 @@ export function docSheet(name, { state, close }) {
       row('ลูกค้า', f.customerName), row('ส่งห้อง', f.room), row('รายการ', f.item))));
 }
 
-export function talkSheet({ state, dispatch, close }) {
+export function talkSheet({ state, ui, dispatch, close, monsterActions }) {
+  if (ui?.monsterQa) {
+    const m = ui.monsterQa;
+    const left = monsterQuestionsLeft(m);
+    return sheet({ title: `${m.name} · ถามได้อีก ${left} ข้อ`, onClose: close },
+      m.questions.map((n) => choice(n.prompt, () => {
+        if (monsterActions.ask(n.id)) close();
+      }, { disabled: n.asked || m.closing })),
+      m.log.length > 0 && h('div', { class: 'talk-log' }, h('strong', {}, 'ที่ถามไปแล้ว'),
+        m.log.map((l) => h('p', {}, `${l.prompt} `, h('b', {}, l.reply)))));
+  }
   const v = currentVisitor(state);
   if (!v) return null;
   const left = questionsLeft(v);

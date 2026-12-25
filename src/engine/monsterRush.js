@@ -26,3 +26,50 @@ export function runRush(state, events) {
   state.monstersMet = [...state.monstersMet, monster].slice(-20);
   events.push({ type: EVENT.MONSTER_RUSH, monster });
 }
+
+// ---------- บท Q&A ตัวไม่ปลอมหลังพุ่งใส่กระจก ----------
+export function getMonsterQaEntry(monsterId, monsterQaData) {
+  return monsterQaData?.monsters?.[monsterId] ?? null;
+}
+
+export function createMonsterQaSession(monsterId, monsterQaData) {
+  const entry = getMonsterQaEntry(monsterId, monsterQaData);
+  if (!entry || !Array.isArray(entry.questions) || entry.questions.length === 0) return null;
+  return {
+    id: monsterId,
+    name: entry.name || monsterId,
+    afterLunge: entry.afterLunge || '',
+    questions: entry.questions.map((item, i) => ({
+      id: `mq_${i}`,
+      prompt: item.q,
+      reply: item.a,
+      asked: false
+    })),
+    onInspect: entry.onInspect || '',
+    onDeny: entry.onDeny || '',
+    mentorNote: entry.mentorNote || '',
+    inspectedZones: { eyes: false, teeth: false, hands: false, ears_neck: false },
+    log: [],
+    closing: false
+  };
+}
+
+export function monsterQuestionsLeft(session) {
+  if (!session?.questions) return 0;
+  return session.questions.filter((q) => !q.asked).length;
+}
+
+export function askMonsterQuestion(session, questionId) {
+  if (!session || session.closing) return null;
+  const node = session.questions.find((q) => q.id === questionId);
+  if (!node || node.asked) return null;
+  node.asked = true;
+  session.log.push({ prompt: node.prompt, reply: node.reply });
+  return { questionId: node.id, prompt: node.prompt, reply: node.reply };
+}
+
+export function inspectMonsterZone(session, zone) {
+  if (!session || session.closing || !session.inspectedZones || !(zone in session.inspectedZones)) return null;
+  session.inspectedZones[zone] = true;
+  return { zone, line: session.onInspect };
+}

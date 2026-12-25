@@ -1,9 +1,14 @@
 // Bootstrap: โหลดข้อมูล ต่อ reducer เข้ากับ UI เสียง และเซฟ
 import { ACTION, EVENT, GASLIGHT, PHASE, REACTION } from './core/constants.js';
 import { assembleData } from './core/content.js';
-import { validateData } from './core/state.js';
+import { sanitizeState, validateData } from './core/state.js';
 import { createStorage } from './core/storage.js';
+import {
+  createCloudAutoSyncController, decideSaveConflict, fetchCloudSave, isCloudConfigured, loadAuthSession,
+  parseCloudSaveCode, requestPasswordReset, signIn, signOut, signUp, uploadCloudSave
+} from './cloud/cloudSave.js';
 import { createGameMachine, currentVisitor, visibleWarnings } from './engine/gameMachine.js';
+import { askMonsterQuestion, createMonsterQaSession, inspectMonsterZone } from './engine/monsterRush.js';
 import { residentsOf } from './engine/dormSim.js';
 import { validateStory } from './engine/story.js';
 import { validateRoommates } from './engine/roommate.js';
@@ -13,6 +18,7 @@ import { bulletinSheet, createDeskView, lineSheet, registrySheet } from './ui/de
 import { bigButton, choice, h, iconButton, nightLabel, sheet } from './ui/dom.js';
 import { inspectSheet } from './ui/inspectModal.js';
 import { ALL_ENDINGS, briefingScreen, ENDING_TITLE, endingScreen, morningScreen, titleScreen } from './ui/morningView.js';
+import { cloudSheet, installGuideSheet } from './ui/cloudPwaView.js';
 import { endlessLevel } from './engine/endless.js';
 import { loadTapeMeta, playTapeOutro, recordTapeEnding } from './ui/tapeLoop.js';
 import { renderJumpscare } from './ui/monsters.js';
@@ -29,6 +35,34 @@ const RUSH = { stopMs: 950, leapMs: 1400, blackMs: 2900, endMs: 3700 };
 const NEXT_AFTER_REACTION_MS = 2800;
 const app = document.getElementById('app');
 
+function detectStandalone() {
+  try {
+    return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator?.standalone === true;
+  } catch { return false; }
+}
+function detectIos() {
+  try {
+    const ua = navigator.userAgent || '';
+    return /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  } catch { return false; }
+}
+function detectInAppBrowser() {
+  try {
+    const ua = navigator.userAgent || '';
+    if (/Line\//i.test(ua)) return 'LINE';
+    if (/FBAN|FBAV/i.test(ua)) return 'Facebook';
+    if (/Instagram/i.test(ua)) return 'Instagram';
+  } catch {}
+  return null;
+}
+function registerServiceWorker() {
+  try {
+    if ('serviceWorker' in navigator && /^https?:$/i.test(location.protocol)) {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+    }
+  } catch {}
+}
+
 async function loadData() {
   const file = async (name) => {
     const res = await fetch(new URL(`../data/${name}.json`, import.meta.url));
@@ -36,12 +70,13 @@ async function loadData() {
     return res.json();
   };
   const optional = (name) => file(name).catch(() => null);
-  const [roster, anomalies, nightConfig, night0, story, starLines, roommates, heroArt, morningFeed, tapeEndless] = await Promise.all([
+  const [roster, anomalies, nightConfig, night0, story, starLines, roommates, heroArt, morningFeed, tapeEndless, monsterQa] = await Promise.all([
     ...['roster_th', 'anomalies', 'night_config', 'night0_script_th', 'story_th', 'star_lines_th', 'roommates_th', 'hero_art'].map(file),
     optional('morning_feed_th'),
-    optional('tape_endless_th')
+    optional('tape_endless_th'),
+    optional('monster_qa_th')
   ]);
-  return assembleData({ roster, anomalies, nightConfig, night0, story, starLines, roommates, heroArt, morningFeed, tapeEndless });
+  return assembleData({ roster, anomalies, nightConfig, night0, story, starLines, roommates, heroArt, morningFeed, tapeEndless, monsterQa });
 }
 
 function browserStorage() {
@@ -59,20 +94,232 @@ function startGame(data) {
   let state = storage.load();
   const audio = createSynthAudio({ muted: state.muted });
   const visitorUi = () => ({
-    bubble: null, mentorLine: null, mood: 'neutral', gaze: { x: 0, y: 0 }, talking: false, waiting: false, lens: null, walking: false, leaving: null, doorLocked: false, rush: null
+    bubble: null, mentorLine: null, mood: 'neutral', gaze: { x: 0, y: 0 }, talking: false, waiting: false, lens: null, walking: false, leaving: null, doorLocked: false, rush: null, monsterQa: null
   });
   const ui = {
     ...visitorUi(), sheet: null, floor: 1, blinds: 0, typing: null, held: new Set(), confirm: null, toast: null,
     titleOpened: false, titleClean: false, tapeInserting: false, tapeMeta: loadTapeMeta(browserStorage()),
     morningTab: 'summary', morningSeenTabs: new Set(['summary']),
-    briefingTab: 'brief', briefingSeenTabs: new Set(['brief'])
+    briefingTab: 'brief', briefingSeenTabs: new Set(['brief']),
+    cloud: {
+      configured: isCloudConfigured(),
+      session: loadAuthSession(browserStorage()),
+      busy: false,
+      statusMsg: '',
+      errorMsg: '',
+      conflict: null,
+      lastSyncedAt: '',
+      emailDraft: ''
+    },
+    pwa: {
+      isStandalone: detectStandalone(),
+      isIos: detectIos(),
+      inAppBrowser: detectInAppBrowser(),
+      canPrompt: false
+    }
   };
+  const cloudSyncCtrl = createCloudAutoSyncController();
+  let deferredInstallPrompt = null;
   let pointer = null;
   let saveWarned = false;
   let scare = null;
   let stopOutro = null;
   let arrive = null; // จบท่าเดินเข้า แล้วทักทาย
+  let onMonsterDone = null;
   let decisionGuardUntil = 0;
+
+  registerServiceWorker();
+  try {
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      ui.pwa.canPrompt = true;
+      render();
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      ui.pwa.canPrompt = false;
+      ui.pwa.isStandalone = true;
+      toast('ติดตั้งแอปลงเครื่องเรียบร้อยแล้ว');
+      render();
+    });
+  } catch {}
+
+  async function triggerInstall() {
+    if (!deferredInstallPrompt) { openSheet('installGuide'); return; }
+    try {
+      deferredInstallPrompt.prompt();
+      const choiceRes = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      ui.pwa.canPrompt = false;
+      if (choiceRes?.outcome === 'accepted') toast('กำลังติดตั้งแอปลงเครื่อง...');
+      render();
+    } catch {
+      openSheet('installGuide');
+    }
+  }
+
+  async function syncCloudAuto(reason = 'night_end', { keepalive = false } = {}) {
+    if (!ui.cloud.configured || !ui.cloud.session) return;
+    const gate = cloudSyncCtrl.canUpload(reason);
+    if (!gate.allowed) return;
+    cloudSyncCtrl.beginUpload();
+    const res = await uploadCloudSave(state, { storage: browserStorage(), tapeMeta: ui.tapeMeta, keepalive });
+    cloudSyncCtrl.finishUpload(res.ok, res.record?.updated_at || '');
+    if (res.ok) {
+      ui.cloud.lastSyncedAt = cloudSyncCtrl.getLastSyncedAt();
+      if (res.session) ui.cloud.session = res.session;
+    } else if (res.code === 'SESSION_EXPIRED') {
+      ui.cloud.session = null;
+      cloudSyncCtrl.disarm();
+    }
+  }
+
+  async function checkCloudAfterAuth({ silent = false } = {}) {
+    if (!ui.cloud.configured || !ui.cloud.session) return;
+    ui.cloud.busy = true;
+    ui.cloud.errorMsg = '';
+    if (!silent) { ui.cloud.statusMsg = 'กำลังตรวจสอบเซฟบนคลาวด์...'; render(); }
+    const res = await fetchCloudSave({ storage: browserStorage() });
+    ui.cloud.busy = false;
+    if (!res.ok) {
+      if (res.code === 'SESSION_EXPIRED') {
+        ui.cloud.session = null;
+        ui.cloud.conflict = null;
+        cloudSyncCtrl.disarm();
+      }
+      if (!silent) { ui.cloud.statusMsg = ''; ui.cloud.errorMsg = res.error; render(); }
+      return;
+    }
+    if (res.session) ui.cloud.session = res.session;
+    const decision = decideSaveConflict(state, res.record, ui.tapeMeta);
+    if (decision.status === 'cloud_empty') {
+      ui.cloud.conflict = null;
+      cloudSyncCtrl.arm();
+      if (!silent) {
+        ui.cloud.statusMsg = 'เชื่อมต่อแล้ว กำลังอัปโหลดเซฟเครื่องนี้ขึ้นคลาวด์...';
+        render();
+        await cloudActions.uploadManual();
+      }
+      return;
+    }
+    ui.cloud.lastSyncedAt = decision.cloudMeta?.updatedAt || ui.cloud.lastSyncedAt;
+    const same = decision.localMeta.night === decision.cloudMeta.night
+      && decision.localMeta.endingsCount === decision.cloudMeta.endingsCount
+      && decision.localMeta.label === decision.cloudMeta.label;
+    if (same) {
+      ui.cloud.conflict = null;
+      cloudSyncCtrl.arm();
+      if (!silent) ui.cloud.statusMsg = 'เซฟในเครื่องตรงกับบนคลาวด์แล้ว';
+    } else {
+      ui.cloud.conflict = { ...decision, record: res.record };
+      cloudSyncCtrl.disarm();
+      if (!silent) ui.cloud.statusMsg = '';
+    }
+    render();
+  }
+
+  const cloudActions = {
+    async signIn(email, password) {
+      ui.cloud.busy = true; ui.cloud.errorMsg = ''; ui.cloud.statusMsg = 'กำลังเข้าสู่ระบบ...'; render();
+      const res = await signIn(email, password, { storage: browserStorage() });
+      ui.cloud.busy = false;
+      if (!res.ok) { ui.cloud.statusMsg = ''; ui.cloud.errorMsg = res.error; render(); return; }
+      ui.cloud.session = res.session;
+      ui.cloud.statusMsg = res.message;
+      render();
+      await checkCloudAfterAuth();
+    },
+    async signUp(email, password) {
+      ui.cloud.busy = true; ui.cloud.errorMsg = ''; ui.cloud.statusMsg = 'กำลังสมัครบัญชี...'; render();
+      const res = await signUp(email, password, { storage: browserStorage() });
+      ui.cloud.busy = false;
+      if (!res.ok) { ui.cloud.statusMsg = ''; ui.cloud.errorMsg = res.error; render(); return; }
+      ui.cloud.session = res.session;
+      ui.cloud.statusMsg = res.message;
+      render();
+      if (res.session) await checkCloudAfterAuth();
+    },
+    async resetPassword(email) {
+      ui.cloud.busy = true; ui.cloud.errorMsg = ''; ui.cloud.statusMsg = 'กำลังส่งลิงก์รีเซ็ตรหัสผ่าน...'; render();
+      const res = await requestPasswordReset(email);
+      ui.cloud.busy = false;
+      ui.cloud.statusMsg = res.ok ? res.message : '';
+      ui.cloud.errorMsg = res.ok ? '' : res.error;
+      render();
+    },
+    async uploadManual() {
+      const gate = cloudSyncCtrl.canUpload('manual');
+      if (!gate.allowed) {
+        ui.cloud.errorMsg = `กรุณารออีก ${gate.waitSec} วินาทีก่อนบันทึกซ้ำ`;
+        render();
+        return;
+      }
+      ui.cloud.busy = true; ui.cloud.errorMsg = ''; ui.cloud.statusMsg = 'กำลังบันทึกขึ้นคลาวด์...'; render();
+      cloudSyncCtrl.beginUpload();
+      const res = await uploadCloudSave(state, { storage: browserStorage(), tapeMeta: ui.tapeMeta });
+      cloudSyncCtrl.finishUpload(res.ok, res.record?.updated_at || '');
+      ui.cloud.busy = false;
+      if (!res.ok) {
+        if (res.code === 'SESSION_EXPIRED') { ui.cloud.session = null; cloudSyncCtrl.disarm(); }
+        ui.cloud.statusMsg = ''; ui.cloud.errorMsg = res.error; render(); return;
+      }
+      if (res.session) ui.cloud.session = res.session;
+      ui.cloud.conflict = null;
+      ui.cloud.lastSyncedAt = cloudSyncCtrl.getLastSyncedAt();
+      ui.cloud.statusMsg = res.message;
+      cloudSyncCtrl.arm();
+      toast('บันทึกขึ้นคลาวด์แล้ว');
+      render();
+    },
+    async fetchManual() {
+      await checkCloudAfterAuth();
+    },
+    async useCloud() {
+      const rec = ui.cloud.conflict?.record;
+      const parsed = parseCloudSaveCode(rec?.save_code);
+      if (!parsed) {
+        ui.cloud.errorMsg = 'อ่านข้อมูลเซฟจากคลาวด์ไม่ได้';
+        render();
+        return;
+      }
+      state = sanitizeState(parsed.rawState, data.roster);
+      storage.save(state);
+      if (parsed.tapeMeta && typeof parsed.tapeMeta === 'object') {
+        try { browserStorage()?.setItem('almost-familiar:tape-meta:v1', JSON.stringify(parsed.tapeMeta)); } catch {}
+        ui.tapeMeta = loadTapeMeta(browserStorage());
+      }
+      ui.cloud.conflict = null;
+      ui.cloud.statusMsg = 'โหลดเซฟจากคลาวด์เรียบร้อยแล้ว';
+      ui.cloud.errorMsg = '';
+      cloudSyncCtrl.arm();
+      resetScene();
+      toast('โหลดเซฟจากคลาวด์แล้ว');
+      render();
+    },
+    async useLocal() {
+      ui.cloud.conflict = null;
+      cloudSyncCtrl.arm();
+      await cloudActions.uploadManual();
+    },
+    async signOut() {
+      ui.cloud.busy = true; render();
+      const res = await signOut({ storage: browserStorage(), session: ui.cloud.session });
+      ui.cloud.busy = false;
+      ui.cloud.session = null;
+      ui.cloud.conflict = null;
+      ui.cloud.lastSyncedAt = '';
+      ui.cloud.errorMsg = '';
+      ui.cloud.statusMsg = res.message;
+      cloudSyncCtrl.disarm();
+      render();
+    }
+  };
+
+  if (ui.cloud.session) checkCloudAfterAuth({ silent: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') syncCloudAuto('hide', { keepalive: true });
+  });
 
   function safePlay(name, fallback = null, delayMs = 0) {
     if (audio.play(name, delayMs)) return true;
@@ -114,7 +361,12 @@ function startGame(data) {
 
   function save(target) {
     const result = storage.save(target);
-    if (result.ok || saveWarned) return;
+    if (result.ok) {
+      cloudSyncCtrl.markDirty();
+      syncCloudAuto('night_end');
+      return;
+    }
+    if (saveWarned) return;
     saveWarned = true;
     toast('บันทึกเกมลงเครื่องนี้ไม่ได้');
   }
@@ -127,6 +379,7 @@ function startGame(data) {
     scare?.remove();
     stopOutro?.();
     stopOutro = null;
+    onMonsterDone = null;
     for (const name of ['fx-cutoff', 'fx-glitch', 'fx-shake', 'fx-black', 'fx-rush', 'fx-paper-break', 'fx-paper-lag', 'fx-paper-no-shadow', 'fx-paper-shadow-flip', 'lamp-flicker']) fx(name, false);
     audio.restore();
   }
@@ -156,10 +409,85 @@ function startGame(data) {
       fx('fx-cutoff', false);
       fx('fx-rush', false);
       audio.restore();
-      ui.rush = null;
-      then();
+      const session = createMonsterQaSession(monster, data.monsterQa);
+      if (!session) {
+        ui.rush = null;
+        then();
+        return;
+      }
+      onMonsterDone = then;
+      decisionGuardUntil = performance.now() + TAP_GUARD_MS;
+      Object.assign(ui, {
+        rush: monster,
+        walking: false,
+        mood: 'neutral',
+        monsterQa: session,
+        bubble: session.afterLunge,
+        mentorLine: session.mentorNote || null
+      });
     });
   }
+
+  const monsterActions = {
+    ask(questionId) {
+      const res = askMonsterQuestion(ui.monsterQa, questionId);
+      if (!res) return false;
+      Object.assign(ui, { sheet: null, bubble: '...', waiting: true });
+      later('visitor', 450, () => {
+        if (!ui.monsterQa || ui.monsterQa.closing) return;
+        Object.assign(ui, { bubble: res.reply, waiting: false, talking: true });
+        later('visitor', 700, () => { ui.talking = false; });
+      });
+      return true;
+    },
+    openInspect() {
+      if (!ui.monsterQa || ui.monsterQa.closing || ui.waiting) return false;
+      ui.lens = null;
+      setMood('inspect');
+      openSheet('monsterInspect');
+      return true;
+    },
+    inspectZone(zone) {
+      const res = inspectMonsterZone(ui.monsterQa, zone);
+      if (!res) return false;
+      ui.lens = { zone, zoneData: { state: 'NORMAL', ruleId: null }, line: res.line, fullscreen: false, ready: true };
+      ui.bubble = res.line;
+      fxOnce('fx-paper-break', 220);
+      render();
+      return true;
+    },
+    closeInspect() {
+      ui.lens = null;
+      ui.sheet = null;
+      syncMood(PHASE.QUEUE_ACTIVE);
+      render();
+    },
+    deny() {
+      if (performance.now() < decisionGuardUntil) return false;
+      if (!ui.monsterQa || ui.monsterQa.closing || ui.waiting) return false;
+      clearTimers('visitor');
+      ui.monsterQa.closing = true;
+      Object.assign(ui, {
+        sheet: null,
+        lens: null,
+        waiting: false,
+        talking: false,
+        blinds: 1,
+        mood: 'annoyed',
+        bubble: ui.monsterQa.onDeny,
+        leaving: 'AWAY'
+      });
+      safePlay('blindsDown', 'doorLock');
+      render();
+      later('flow', 1800, () => {
+        const done = onMonsterDone;
+        onMonsterDone = null;
+        Object.assign(ui, visitorUi(), { blinds: 0 });
+        done?.();
+      });
+      return true;
+    }
+  };
 
   // ---------- อีเวนต์จาก engine ----------
   function handleEvents(events) {
@@ -476,7 +804,8 @@ function startGame(data) {
   // ---------- โครงหน้าจอ ----------
   const ctx = {
     data, machine, dispatch, openSheet, close: closeSheet, showFloor, start, toTitle, toggleMute, motionButton,
-    playTransition, showToast, openTitleTape, toggleTitleClean, setMorningTab, setBriefingTab, copyShare, safePlay
+    playTransition, showToast, openTitleTape, toggleTitleClean, setMorningTab, setBriefingTab, copyShare, safePlay,
+    cloudActions, triggerInstall, monsterActions
   };
   const booth = createBoothView(data);
   // แตะฉากเพื่อข้ามท่าเดิน
@@ -505,15 +834,21 @@ function startGame(data) {
   };
   const SHEETS = {
     idCard: (c) => docSheet('idCard', c), keycard: (c) => docSheet('keycard', c), orderSlip: (c) => docSheet('orderSlip', c),
-    talk: talkSheet, registry: registrySheet, line: lineSheet, bulletin: bulletinSheet,
+    talk: talkSheet, monsterInspect: inspectSheet, registry: registrySheet, line: lineSheet, bulletin: bulletinSheet,
     menu: () => sheet({ title: 'พักกะ', onClose: closeSheet },
       choice('เล่นต่อ', closeSheet), choice(state.muted ? 'เปิดเสียง' : 'ปิดเสียง', toggleMute), motionButton(),
+      choice(ui.cloud.session ? '☁️ เซฟออนไลน์ (เชื่อมต่อแล้ว)' : '☁️ เซฟออนไลน์ (Cloud Save)', () => openSheet('cloud')),
+      !ui.pwa.isStandalone && choice('📲 ติดตั้งลงมือถือ', () => (ui.pwa.canPrompt ? triggerInstall() : openSheet('installGuide'))),
       choice('เลี้ยงกาแฟผู้พัฒนา (QR)', () => openSheet('support')),
       choice('กลับหน้าแรก (คืนนี้เริ่มใหม่)', toTitle)),
     settings: () => sheet({ title: 'ตั้งค่า', onClose: closeSheet, cls: 'on-top' },
       choice(state.muted ? 'เสียง: ปิดอยู่' : 'เสียง: เปิดอยู่', toggleMute),
       motionButton(),
+      choice(ui.cloud.session ? `☁️ เซฟออนไลน์ (${ui.cloud.session.email || 'เชื่อมต่อแล้ว'})` : '☁️ เซฟออนไลน์ (Cloud Save)', () => openSheet('cloud')),
+      choice(ui.pwa.isStandalone ? '✓ ติดตั้งลงมือถือแล้ว' : '📲 ติดตั้งลงมือถือ (เต็มจอ/ออฟไลน์)', () => (ui.pwa.canPrompt ? triggerInstall() : openSheet('installGuide'))),
       choice('ปิด', closeSheet)),
+    cloud: () => cloudSheet({ cloud: ui.cloud, close: closeSheet, cloudActions }),
+    installGuide: () => installGuideSheet({ pwa: ui.pwa, close: closeSheet, triggerInstall }),
     newGame: () => sheet({ title: 'เริ่มเกมใหม่', onClose: closeSheet, cls: 'on-top' },
       state.resumePhase && h('p', { class: 'support-text' }, `เริ่มใหม่จะทับเซฟ${nightLabel(state, data)} (สถิติและโหมดที่ปลดล็อกแล้วยังอยู่)`),
       bigButton('เริ่มคืน 0 (สอนเล่น)', () => { closeSheet(); playTransition(() => dispatch({ type: ACTION.START_NEW_GAME, seed: newSeed() })); }, { style: 'width:100%;margin-bottom:12px', 'data-sfx': 'custom' }),
@@ -621,6 +956,7 @@ function startGame(data) {
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (state.phase === PHASE.INSPECT_ZOOM) dispatch({ type: ACTION.CLOSE_INSPECT });
+    else if (ui.sheet === 'monsterInspect') monsterActions.closeInspect();
     else if (ui.sheet) closeSheet();
   });
   window.addEventListener('resize', () => spotlight.update({ state, ui }));

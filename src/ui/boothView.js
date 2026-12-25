@@ -66,8 +66,8 @@ export function createBoothView(data) {
         drawn = look;
       }
       node.classList.toggle('is-walking', Boolean(who) && ui.walking);
-      node.classList.toggle('is-rush', Boolean(ui.rush));
-      node.classList.toggle('is-frozen', Boolean(ui.rush) && ui.mood === 'annoyed');
+      node.classList.toggle('is-rush', Boolean(ui.rush) && ui.walking);
+      node.classList.toggle('is-frozen', Boolean(ui.rush) && ui.walking && ui.mood === 'annoyed');
       node.classList.toggle('is-going-in', ui.leaving === 'IN');
       node.classList.toggle('is-going-away', ui.leaving === 'AWAY');
       blinds.classList.toggle('is-down', ui.blinds >= 1);
@@ -75,8 +75,13 @@ export function createBoothView(data) {
       footage.querySelector('.cam-time').textContent = state.clock;
 
       const v = who?.visitor;
-      claim.hidden = !v?.claimedRoom || ui.walking || Boolean(ui.leaving);
-      claim.textContent = v?.claimedRoom ? `${CLAIM[v.guestType]} ${v.claimedRoom}` : '';
+      if (ui.monsterQa) {
+        claim.hidden = ui.walking || Boolean(ui.leaving);
+        claim.textContent = ui.monsterQa.name;
+      } else {
+        claim.hidden = !v?.claimedRoom || ui.walking || Boolean(ui.leaving);
+        claim.textContent = v?.claimedRoom ? `${CLAIM[v.guestType]} ${v.claimedRoom}` : '';
+      }
       mentorNote.hidden = !ui.mentorLine;
       mentorText.textContent = ui.mentorLine ?? '';
       if (bubble.textContent !== (ui.bubble ?? '')) bubble.textContent = ui.bubble ?? '';
