@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "anomalies": [
+    {
+      "id": "anom_dead_eyes",
+      "unlockNight": 1,
+      "zone": "eyes",
+      "bulletinTitle": "ดวงตาไม่มีจุดสะท้อนแสง",
+      "bulletinDetail": "สังเกตจุดแสงในม่านตาเวลาซูมตรวจ",
+      "svgOverride": {
+        "eyeHighlight": "none"
+      },
+      "overlappingFalsePositives": [
+        "fp_red_tired_eyes"
+      ],
+      "severity": 1
+    },
+    {
+      "id": "anom_extra_joint",
+      "unlockNight": 1,
+      "zone": "hands",
+      "bulletinTitle": "นิ้วมีข้อเกินมาหนึ่งข้อ",
+      "bulletinDetail": "นับข้อนิ้วเวลาซูมตรวจ คราบสีหรือดินไม่นับ",
+      "svgOverride": {
+        "fingerJoints": "extra"
+      },
+      "overlappingFalsePositives": [
+        "fp_paint_stain",
+        "fp_soil_hands"
+      ],
+      "severity": 1
+    },
+    {
+      "id": "anom_uniform_teeth",
+      "unlockNight": 3,
+      "zone": "teeth",
+      "bulletinTitle": "ฟันเท่ากันทุกซี่",
+      "bulletinDetail": "ดูขนาดของฟันแต่ละซี่ ฟันขาวอย่างเดียวไม่นับ",
+      "svgOverride": {
+        "teeth": "uniform"
+      },
+      "overlappingFalsePositives": [
+        "fp_white_teeth"
+      ],
+      "severity": 2
+    },
+    {
+      "id": "anom_neck_seam",
+      "unlockNight": 6,
+      "zone": "ears_neck",
+      "bulletinTitle": "รอยต่อรอบคอ",
+      "bulletinDetail": "มองหาเส้นต่อเนื่องรอบคอ พลาสเตอร์ไม่นับ",
+      "svgOverride": {
+        "neck": "seam"
+      },
+      "overlappingFalsePositives": [
+        "fp_neck_plaster"
+      ],
+      "severity": 2
+    },
+    {
+      "id": "anom_mirrored_ear",
+      "unlockNight": 8,
+      "zone": "ears_neck",
+      "bulletinTitle": "ใบหูกลับด้าน",
+      "bulletinDetail": "ดูทิศทางขอบใบหู รอยเจาะใหม่ไม่นับ",
+      "svgOverride": {
+        "ear": "mirrored"
+      },
+      "overlappingFalsePositives": [
+        "fp_new_piercing"
+      ],
+      "severity": 3
+    }
+  ],
+  "falsePositives": [
+    {
+      "id": "fp_red_tired_eyes",
+      "zone": "eyes"
+    },
+    {
+      "id": "fp_white_teeth",
+      "zone": "teeth"
+    },
+    {
+      "id": "fp_paint_stain",
+      "zone": "hands"
+    },
+    {
+      "id": "fp_soil_hands",
+      "zone": "hands"
+    },
+    {
+      "id": "fp_neck_plaster",
+      "zone": "ears_neck"
+    },
+    {
+      "id": "fp_new_piercing",
+      "zone": "ears_neck"
+    }
+  ]
+}

@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "mentor": {
+    "id": "mentor_guard",
+    "displayName": "[STUB_MENTOR_GUARD]",
+    "svgLayers": {
+      "baseFace": "face_square_01",
+      "hair": "hair_short_01",
+      "eyes": "eyes_round_01",
+      "mouth": "mouth_smile_01",
+      "outfit": "outfit_guard_01",
+      "accessory": "acc_none",
+      "palette": {
+        "skin": 2,
+        "hair": "#3a3a42",
+        "top": "#4d6278"
+      }
+    }
+  },
+  "tolerance": 3,
+  "queues": [
+    {
+      "stubTag": "[STUB_N0_REAL_NORMAL]",
+      "guestType": "RESIDENT",
+      "residentRefId": "res_101",
+      "isMimic": false,
+      "unlock": [
+        "DOCS",
+        "REGISTRY",
+        "ADMIT"
+      ],
+      "mentorIntro": "[STUB_MENTOR_INTRO_Q1]",
+      "wrongDecisionLine": "[STUB_MENTOR_BRAKE_Q1]",
+      "docTamper": [],
+      "physicalZones": {},
+      "guide": [
+        {
+          "target": "idcard",
+          "text": "แตะบัตรประชาชนเพื่อเปิดดู",
+          "doneOn": "OPEN_DOC"
+        },
+        {
+          "target": "book",
+          "text": "เปิดสมุดทะเบียน เทียบชื่อกับห้อง",
+          "doneOn": "OPEN_REGISTRY"
+        },
+        {
+          "target": "admit",
+          "text": "ตรงกันครบ กดเปิดประตูได้",
+          "doneOn": "ADMIT"
+        }
+      ]
+    },
+    {
+      "stubTag": "[STUB_N0_REAL_QUIRKY]",
+      "guestType": "RESIDENT",
+      "residentRefId": "res_202",
+      "isMimic": false,
+      "unlock": [
+        "TALK",
+        "LINE"
+      ],
+      "mentorIntro": "[STUB_MENTOR_INTRO_Q2]",
+      "wrongDecisionLine": "[STUB_MENTOR_BRAKE_Q2]",
+      "docTamper": [],
+      "physicalZones": {
+        "ears_neck": {
+          "state": "FALSE_POSITIVE",
+          "ruleId": "fp_new_piercing"
+        }
+      },
+      "confirmChat": "[STUB_N0_CHAT_CONFIRMS_REAL]",
+      "guide": [
+        {
+          "target": "talk",
+          "text": "ลองถามดู คุยได้ 2 ข้อต่อคน",
+          "doneOn": "ASK"
+        },
+        {
+          "target": "phone",
+          "text": "เช็กไลน์กลุ่มว่าตรงกันไหม",
+          "doneOn": "OPEN_LINE"
+        },
+        {
+          "target": "admit",
+          "text": "แปลกแต่ข้อมูลตรง ให้เข้าได้",
+          "doneOn": "ADMIT"
+        }
+      ]
+    },
+    {
+      "stubTag": "[STUB_N0_MIMIC_TEST]",
+      "guestType": "RESIDENT",
+      "residentRefId": "res_301_b",
+      "isMimic": true,
+      "unlock": [
+        "INSPECT",
+        "TOLERANCE",
+        "BULLETIN",
+        "DENY"
+      ],
+      "mentorIntro": "[STUB_MENTOR_INTRO_Q3]",
+      "wrongDecisionLine": "[STUB_MENTOR_BRAKE_Q3]",
+      "docTamper": [],
+      "anomalousDialogue": true,
+      "physicalZones": {
+        "eyes": {
+          "state": "ANOMALY",
+          "ruleId": "anom_dead_eyes"
+        }
+      },
+      "lineContradiction": {
+        "triggerOn": "ON_ENTER",
+        "type": "TYPING_WHILE_HANDS_FULL",
+        "messageStub": "[STUB_N0_LINE_CONTRADICTION]"
+      },
+      "guide": [
+        {
+          "target": "inspect",
+          "text": "ขอตรวจดวงตา ใช้ความเกรงใจ 1 แต้ม",
+          "doneOn": "INSPECT_ZONE"
+        },
+        {
+          "target": "deny",
+          "text": "เจอพิรุธแล้ว กดปฏิเสธ",
+          "doneOn": "DENY"
+        }
+      ]
+    }
+  ],
+  "twist": {
+    "farewellLine": "[STUB_MENTOR_FAREWELL]",
+    "mentorLeavesAtMs": 2000,
+    "knockAtMs": 3500,
+    "speechMs": 2600,
+    "messageGapMs": 1500,
+    "mimicLine": "[STUB_MENTOR_MIMIC_ASKS_TO_OPEN]",
+    "mimicReplies": [
+      "[STUB_MENTOR_MIMIC_REPLY_1]",
+      "[STUB_MENTOR_MIMIC_REPLY_2]"
+    ],
+    "mimicInspectLine": "[STUB_MENTOR_MIMIC_INSPECT_LINE]",
+    "messages": [
+      "[STUB_MENTOR_LINE_1: เดินถึงปากซอยแล้ว]",
+      "ถ้ามีใครหน้าเหมือนพี่เดินกลับไปที่ป้อม อย่าเปิดให้เข้านะ"
+    ],
+    "physicalZones": {
+      "eyes": {
+        "state": "ANOMALY",
+        "ruleId": "anom_dead_eyes"
+      },
+      "teeth": {
+        "state": "ANOMALY",
+        "ruleId": "anom_uniform_teeth"
+      }
+    },
+    "doorShakeMs": 500,
+    "resetBlackMs": 2600,
+    "bangAtMs": 900,
+    "blackAtMs": 1300,
+    "nightOneAtMs": 2800
+  }
+}

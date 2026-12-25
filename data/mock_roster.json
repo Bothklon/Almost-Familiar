@@ -1,0 +1,1113 @@
+{
+  "schemaVersion": 1,
+  "_comment": "STUB ทั้งหมด: แทนข้อความใน [STUB_...] ด้วยของจริงได้เลย ดู data/schema.md",
+  "residents": [
+    {
+      "id": "res_101",
+      "room": "101",
+      "displayName": "[STUB_NAME_101]",
+      "fullName": "[STUB_FULLNAME_101]",
+      "idCardNumber": "1-1001-00101-01-0",
+      "keycardCode": "KC-101-A",
+      "initialStatus": "SAFE",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_101]",
+        "chatStyle": "CHAOTIC_THAI",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_101]",
+          "[STUB_QUIRKY_REPLY_2_101]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_101]",
+          "[STUB_TOO_POLITE_REPLY_2_101]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_101]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_101]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "eyes",
+          "traitId": "fp_red_tired_eyes",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_red_tired_eyes]"
+        },
+        {
+          "zone": "hands",
+          "traitId": "fp_paint_stain",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_paint_stain]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_oval_01",
+        "hair": "hair_short_01",
+        "eyes": "eyes_round_01",
+        "mouth": "mouth_neutral_01",
+        "outfit": "outfit_casual_01",
+        "accessory": "acc_none",
+        "palette": {
+          "skin": 0,
+          "hair": "#2b2430",
+          "top": "#c96f5a"
+        }
+      }
+    },
+    {
+      "id": "res_101_b",
+      "room": "101",
+      "displayName": "[STUB_NAME_101B]",
+      "fullName": "[STUB_FULLNAME_101B]",
+      "idCardNumber": "1-1002-00101-01-0",
+      "keycardCode": "KC-101-E",
+      "initialStatus": "SAFE",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_101B]",
+        "chatStyle": "ALL_CAPS",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_101B]",
+          "[STUB_QUIRKY_REPLY_2_101B]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_101B]",
+          "[STUB_TOO_POLITE_REPLY_2_101B]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_101B]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_101B]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "ears_neck",
+          "traitId": "fp_new_piercing",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_new_piercing]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_round_01",
+        "hair": "hair_long_01",
+        "eyes": "eyes_sleepy_01",
+        "mouth": "mouth_neutral_01",
+        "outfit": "outfit_casual_01",
+        "accessory": "acc_none",
+        "palette": {
+          "skin": 1,
+          "hair": "#4a3328",
+          "top": "#d3a24c"
+        }
+      }
+    },
+    {
+      "id": "res_102",
+      "room": "102",
+      "displayName": "[STUB_NAME_102]",
+      "fullName": "[STUB_FULLNAME_102]",
+      "idCardNumber": "1-1001-00102-02-7",
+      "keycardCode": "KC-102-B",
+      "initialStatus": "SAFE",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_102]",
+        "chatStyle": "ALL_CAPS",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_102]",
+          "[STUB_QUIRKY_REPLY_2_102]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_102]",
+          "[STUB_TOO_POLITE_REPLY_2_102]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_102]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_102]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "hands",
+          "traitId": "fp_paint_stain",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_paint_stain]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_round_01",
+        "hair": "hair_bob_01",
+        "eyes": "eyes_sharp_01",
+        "mouth": "mouth_smile_01",
+        "outfit": "outfit_hoodie_01",
+        "accessory": "acc_glasses_01",
+        "palette": {
+          "skin": 3,
+          "hair": "#4a3328",
+          "top": "#5f8f8b"
+        }
+      }
+    },
+    {
+      "id": "res_102_b",
+      "room": "102",
+      "displayName": "[STUB_NAME_102B]",
+      "fullName": "[STUB_FULLNAME_102B]",
+      "idCardNumber": "1-1002-00102-02-7",
+      "keycardCode": "KC-102-F",
+      "initialStatus": "SAFE",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_102B]",
+        "chatStyle": "SHORT_GRUMPY",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_102B]",
+          "[STUB_QUIRKY_REPLY_2_102B]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_102B]",
+          "[STUB_TOO_POLITE_REPLY_2_102B]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_102B]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_102B]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "eyes",
+          "traitId": "fp_red_tired_eyes",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_red_tired_eyes]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_square_01",
+        "hair": "hair_bun_01",
+        "eyes": "eyes_round_01",
+        "mouth": "mouth_smile_01",
+        "outfit": "outfit_hoodie_01",
+        "accessory": "acc_glasses_01",
+        "palette": {
+          "skin": 0,
+          "hair": "#6b4a34",
+          "top": "#7d6aa0"
+        }
+      }
+    },
+    {
+      "id": "res_201",
+      "room": "201",
+      "displayName": "[STUB_NAME_201]",
+      "fullName": "[STUB_FULLNAME_201]",
+      "idCardNumber": "1-1001-00201-05-8",
+      "keycardCode": "KC-201-A",
+      "initialStatus": "SAFE",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_201]",
+        "chatStyle": "CHAOTIC_THAI",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_201]",
+          "[STUB_QUIRKY_REPLY_2_201]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_201]",
+          "[STUB_TOO_POLITE_REPLY_2_201]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_201]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_201]"
+        }
+      },
+      "falsePositiveTraits": [],
+      "svgLayers": {
+        "baseFace": "face_round_01",
+        "hair": "hair_spiky_01",
+        "eyes": "eyes_round_01",
+        "mouth": "mouth_flat_01",
+        "outfit": "outfit_shirt_01",
+        "accessory": "acc_none",
+        "palette": {
+          "skin": 1,
+          "hair": "#7a3b3b",
+          "top": "#5c7fa8"
+        }
+      }
+    },
+    {
+      "id": "res_201_b",
+      "room": "201",
+      "displayName": "[STUB_NAME_201B]",
+      "fullName": "[STUB_FULLNAME_201B]",
+      "idCardNumber": "1-1002-00201-05-8",
+      "keycardCode": "KC-201-E",
+      "initialStatus": "SAFE",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_201B]",
+        "chatStyle": "ALL_CAPS",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_201B]",
+          "[STUB_QUIRKY_REPLY_2_201B]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_201B]",
+          "[STUB_TOO_POLITE_REPLY_2_201B]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_201B]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_201B]"
+        }
+      },
+      "falsePositiveTraits": [],
+      "svgLayers": {
+        "baseFace": "face_square_01",
+        "hair": "hair_short_01",
+        "eyes": "eyes_sleepy_01",
+        "mouth": "mouth_flat_01",
+        "outfit": "outfit_shirt_01",
+        "accessory": "acc_none",
+        "palette": {
+          "skin": 2,
+          "hair": "#1f2a2e",
+          "top": "#b8657f"
+        }
+      }
+    },
+    {
+      "id": "res_202",
+      "room": "202",
+      "displayName": "[STUB_NAME_202]",
+      "fullName": "[STUB_FULLNAME_202]",
+      "idCardNumber": "1-1001-00202-06-5",
+      "keycardCode": "KC-202-B",
+      "initialStatus": "SAFE",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_202]",
+        "chatStyle": "ALL_CAPS",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_202]",
+          "[STUB_QUIRKY_REPLY_2_202]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_202]",
+          "[STUB_TOO_POLITE_REPLY_2_202]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_202]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_202]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "ears_neck",
+          "traitId": "fp_new_piercing",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_new_piercing]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_square_01",
+        "hair": "hair_parted_01",
+        "eyes": "eyes_sharp_01",
+        "mouth": "mouth_neutral_01",
+        "outfit": "outfit_casual_01",
+        "accessory": "acc_glasses_01",
+        "palette": {
+          "skin": 0,
+          "hair": "#1f2a2e",
+          "top": "#8a9a5b"
+        }
+      }
+    },
+    {
+      "id": "res_202_b",
+      "room": "202",
+      "displayName": "[STUB_NAME_202B]",
+      "fullName": "[STUB_FULLNAME_202B]",
+      "idCardNumber": "1-1002-00202-06-5",
+      "keycardCode": "KC-202-F",
+      "initialStatus": "SAFE",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_202B]",
+        "chatStyle": "SHORT_GRUMPY",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_202B]",
+          "[STUB_QUIRKY_REPLY_2_202B]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_202B]",
+          "[STUB_TOO_POLITE_REPLY_2_202B]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_202B]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_202B]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "ears_neck",
+          "traitId": "fp_neck_plaster",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_neck_plaster]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_oval_01",
+        "hair": "hair_bob_01",
+        "eyes": "eyes_round_01",
+        "mouth": "mouth_neutral_01",
+        "outfit": "outfit_casual_01",
+        "accessory": "acc_glasses_01",
+        "palette": {
+          "skin": 1,
+          "hair": "#2b2430",
+          "top": "#c96f5a"
+        }
+      }
+    },
+    {
+      "id": "res_301",
+      "room": "301",
+      "displayName": "[STUB_NAME_301]",
+      "fullName": "[STUB_FULLNAME_301]",
+      "idCardNumber": "1-1001-00301-09-6",
+      "keycardCode": "KC-301-A",
+      "initialStatus": "SAFE",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_301]",
+        "chatStyle": "CHAOTIC_THAI",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_301]",
+          "[STUB_QUIRKY_REPLY_2_301]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_301]",
+          "[STUB_TOO_POLITE_REPLY_2_301]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_301]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_301]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "teeth",
+          "traitId": "fp_white_teeth",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_white_teeth]"
+        },
+        {
+          "zone": "hands",
+          "traitId": "fp_soil_hands",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_soil_hands]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_square_01",
+        "hair": "hair_long_01",
+        "eyes": "eyes_round_01",
+        "mouth": "mouth_smile_01",
+        "outfit": "outfit_hoodie_01",
+        "accessory": "acc_none",
+        "palette": {
+          "skin": 2,
+          "hair": "#35405a",
+          "top": "#5f8f8b"
+        }
+      }
+    },
+    {
+      "id": "res_301_b",
+      "room": "301",
+      "displayName": "[STUB_NAME_301B]",
+      "fullName": "[STUB_FULLNAME_301B]",
+      "idCardNumber": "1-1002-00301-09-6",
+      "keycardCode": "KC-301-E",
+      "initialStatus": "SAFE",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_301B]",
+        "chatStyle": "ALL_CAPS",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_301B]",
+          "[STUB_QUIRKY_REPLY_2_301B]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_301B]",
+          "[STUB_TOO_POLITE_REPLY_2_301B]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_301B]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_301B]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "hands",
+          "traitId": "fp_paint_stain",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_paint_stain]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_oval_01",
+        "hair": "hair_spiky_01",
+        "eyes": "eyes_sleepy_01",
+        "mouth": "mouth_smile_01",
+        "outfit": "outfit_hoodie_01",
+        "accessory": "acc_none",
+        "palette": {
+          "skin": 3,
+          "hair": "#7a3b3b",
+          "top": "#7d6aa0"
+        }
+      }
+    },
+    {
+      "id": "res_302",
+      "room": "302",
+      "displayName": "[STUB_NAME_302]",
+      "fullName": "[STUB_FULLNAME_302]",
+      "idCardNumber": "1-1001-00302-01-3",
+      "keycardCode": "KC-302-B",
+      "initialStatus": "SAFE",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_302]",
+        "chatStyle": "ALL_CAPS",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_302]",
+          "[STUB_QUIRKY_REPLY_2_302]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_302]",
+          "[STUB_TOO_POLITE_REPLY_2_302]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_302]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_302]"
+        }
+      },
+      "falsePositiveTraits": [],
+      "svgLayers": {
+        "baseFace": "face_oval_01",
+        "hair": "hair_bun_01",
+        "eyes": "eyes_round_01",
+        "mouth": "mouth_neutral_01",
+        "outfit": "outfit_shirt_01",
+        "accessory": "acc_glasses_01",
+        "palette": {
+          "skin": 1,
+          "hair": "#7a3b3b",
+          "top": "#d3a24c"
+        }
+      }
+    },
+    {
+      "id": "res_302_b",
+      "room": "302",
+      "displayName": "[STUB_NAME_302B]",
+      "fullName": "[STUB_FULLNAME_302B]",
+      "idCardNumber": "1-1002-00302-01-3",
+      "keycardCode": "KC-302-F",
+      "initialStatus": "SAFE",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_302B]",
+        "chatStyle": "SHORT_GRUMPY",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_302B]",
+          "[STUB_QUIRKY_REPLY_2_302B]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_302B]",
+          "[STUB_TOO_POLITE_REPLY_2_302B]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_302B]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_302B]"
+        }
+      },
+      "falsePositiveTraits": [],
+      "svgLayers": {
+        "baseFace": "face_round_01",
+        "hair": "hair_parted_01",
+        "eyes": "eyes_sleepy_01",
+        "mouth": "mouth_neutral_01",
+        "outfit": "outfit_shirt_01",
+        "accessory": "acc_glasses_01",
+        "palette": {
+          "skin": 2,
+          "hair": "#1f2a2e",
+          "top": "#5c7fa8"
+        }
+      }
+    },
+    {
+      "id": "res_401",
+      "room": "401",
+      "displayName": "[STUB_NAME_401]",
+      "fullName": "[STUB_FULLNAME_401]",
+      "idCardNumber": "1-1001-00401-04-4",
+      "keycardCode": "KC-401-A",
+      "initialStatus": "SAFE",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_401]",
+        "chatStyle": "CHAOTIC_THAI",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_401]",
+          "[STUB_QUIRKY_REPLY_2_401]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_401]",
+          "[STUB_TOO_POLITE_REPLY_2_401]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_401]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_401]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "eyes",
+          "traitId": "fp_red_tired_eyes",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_red_tired_eyes]"
+        },
+        {
+          "zone": "hands",
+          "traitId": "fp_paint_stain",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_paint_stain]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_oval_01",
+        "hair": "hair_short_01",
+        "eyes": "eyes_sleepy_01",
+        "mouth": "mouth_smile_01",
+        "outfit": "outfit_casual_01",
+        "accessory": "acc_none",
+        "palette": {
+          "skin": 3,
+          "hair": "#6b4a34",
+          "top": "#8a9a5b"
+        }
+      }
+    },
+    {
+      "id": "res_401_b",
+      "room": "401",
+      "displayName": "[STUB_NAME_401B]",
+      "fullName": "[STUB_FULLNAME_401B]",
+      "idCardNumber": "1-1002-00401-04-4",
+      "keycardCode": "KC-401-E",
+      "initialStatus": "SAFE",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_401B]",
+        "chatStyle": "ALL_CAPS",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_401B]",
+          "[STUB_QUIRKY_REPLY_2_401B]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_401B]",
+          "[STUB_TOO_POLITE_REPLY_2_401B]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_401B]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_401B]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "hands",
+          "traitId": "fp_paint_stain",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_paint_stain]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_round_01",
+        "hair": "hair_long_01",
+        "eyes": "eyes_sharp_01",
+        "mouth": "mouth_smile_01",
+        "outfit": "outfit_casual_01",
+        "accessory": "acc_none",
+        "palette": {
+          "skin": 0,
+          "hair": "#35405a",
+          "top": "#c96f5a"
+        }
+      }
+    },
+    {
+      "id": "res_402",
+      "room": "402",
+      "displayName": "[STUB_NAME_402]",
+      "fullName": "[STUB_FULLNAME_402]",
+      "idCardNumber": "1-1001-00402-05-1",
+      "keycardCode": "KC-402-B",
+      "initialStatus": "SAFE",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_402]",
+        "chatStyle": "ALL_CAPS",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_402]",
+          "[STUB_QUIRKY_REPLY_2_402]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_402]",
+          "[STUB_TOO_POLITE_REPLY_2_402]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_402]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_402]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "hands",
+          "traitId": "fp_paint_stain",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_paint_stain]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_round_01",
+        "hair": "hair_bob_01",
+        "eyes": "eyes_round_01",
+        "mouth": "mouth_flat_01",
+        "outfit": "outfit_hoodie_01",
+        "accessory": "acc_glasses_01",
+        "palette": {
+          "skin": 2,
+          "hair": "#35405a",
+          "top": "#b8657f"
+        }
+      }
+    },
+    {
+      "id": "res_402_b",
+      "room": "402",
+      "displayName": "[STUB_NAME_402B]",
+      "fullName": "[STUB_FULLNAME_402B]",
+      "idCardNumber": "1-1002-00402-05-1",
+      "keycardCode": "KC-402-F",
+      "initialStatus": "SAFE",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_402B]",
+        "chatStyle": "SHORT_GRUMPY",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_402B]",
+          "[STUB_QUIRKY_REPLY_2_402B]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_402B]",
+          "[STUB_TOO_POLITE_REPLY_2_402B]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_402B]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_402B]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "teeth",
+          "traitId": "fp_white_teeth",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_white_teeth]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_square_01",
+        "hair": "hair_bun_01",
+        "eyes": "eyes_sleepy_01",
+        "mouth": "mouth_flat_01",
+        "outfit": "outfit_hoodie_01",
+        "accessory": "acc_glasses_01",
+        "palette": {
+          "skin": 3,
+          "hair": "#7a3b3b",
+          "top": "#5f8f8b"
+        }
+      }
+    }
+  ],
+  "riders": [
+    {
+      "id": "rider_01",
+      "displayName": "[STUB_RIDER_01]",
+      "fullName": "[STUB_RIDER_FULLNAME_01]",
+      "idCardNumber": "3-2001-00001-01-1",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_RIDER_01]",
+        "chatStyle": "ALL_CAPS",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_RIDER_01]",
+          "[STUB_QUIRKY_REPLY_2_RIDER_01]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_RIDER_01]",
+          "[STUB_TOO_POLITE_REPLY_2_RIDER_01]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_RIDER_01]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_RIDER_01]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "hands",
+          "traitId": "fp_paint_stain",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_paint_stain]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_round_01",
+        "hair": "hair_bob_01",
+        "eyes": "eyes_sharp_01",
+        "mouth": "mouth_smile_01",
+        "outfit": "outfit_rider_01",
+        "accessory": "acc_helmet_01",
+        "palette": {
+          "skin": 3,
+          "hair": "#4a3328",
+          "top": "#5f8f8b"
+        }
+      }
+    },
+    {
+      "id": "rider_02",
+      "displayName": "[STUB_RIDER_02]",
+      "fullName": "[STUB_RIDER_FULLNAME_02]",
+      "idCardNumber": "3-2001-00002-02-2",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_RIDER_02]",
+        "chatStyle": "SHORT_GRUMPY",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_RIDER_02]",
+          "[STUB_QUIRKY_REPLY_2_RIDER_02]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_RIDER_02]",
+          "[STUB_TOO_POLITE_REPLY_2_RIDER_02]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_RIDER_02]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_RIDER_02]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "teeth",
+          "traitId": "fp_white_teeth",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_white_teeth]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_square_01",
+        "hair": "hair_long_01",
+        "eyes": "eyes_sleepy_01",
+        "mouth": "mouth_flat_01",
+        "outfit": "outfit_rider_01",
+        "accessory": "acc_bag_01",
+        "palette": {
+          "skin": 2,
+          "hair": "#6b4a34",
+          "top": "#d3a24c"
+        }
+      }
+    },
+    {
+      "id": "rider_03",
+      "displayName": "[STUB_RIDER_03]",
+      "fullName": "[STUB_RIDER_FULLNAME_03]",
+      "idCardNumber": "3-2001-00003-03-3",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_RIDER_03]",
+        "chatStyle": "EMOJI_SPAM",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_RIDER_03]",
+          "[STUB_QUIRKY_REPLY_2_RIDER_03]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_RIDER_03]",
+          "[STUB_TOO_POLITE_REPLY_2_RIDER_03]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_RIDER_03]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_RIDER_03]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "hands",
+          "traitId": "fp_soil_hands",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_soil_hands]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_oval_01",
+        "hair": "hair_bun_01",
+        "eyes": "eyes_sleepy_01",
+        "mouth": "mouth_smile_01",
+        "outfit": "outfit_rider_01",
+        "accessory": "acc_helmet_01",
+        "palette": {
+          "skin": 1,
+          "hair": "#35405a",
+          "top": "#7d6aa0"
+        }
+      }
+    }
+  ],
+  "overnightGuests": [
+    {
+      "id": "guest_01",
+      "displayName": "[STUB_GUEST_01]",
+      "fullName": "[STUB_GUEST_FULLNAME_01]",
+      "idCardNumber": "3-3001-00001-01-1",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_GUEST_01]",
+        "chatStyle": "EMOJI_SPAM",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_GUEST_01]",
+          "[STUB_QUIRKY_REPLY_2_GUEST_01]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_GUEST_01]",
+          "[STUB_TOO_POLITE_REPLY_2_GUEST_01]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_GUEST_01]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_GUEST_01]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "hands",
+          "traitId": "fp_paint_stain",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_paint_stain]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_round_01",
+        "hair": "hair_bob_01",
+        "eyes": "eyes_sleepy_01",
+        "mouth": "mouth_neutral_01",
+        "outfit": "outfit_shirt_01",
+        "accessory": "acc_bag_01",
+        "palette": {
+          "skin": 2,
+          "hair": "#6b4a34",
+          "top": "#c96f5a"
+        }
+      }
+    },
+    {
+      "id": "guest_02",
+      "displayName": "[STUB_GUEST_02]",
+      "fullName": "[STUB_GUEST_FULLNAME_02]",
+      "idCardNumber": "3-3001-00002-02-2",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_GUEST_02]",
+        "chatStyle": "CHAOTIC_THAI",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_GUEST_02]",
+          "[STUB_QUIRKY_REPLY_2_GUEST_02]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_GUEST_02]",
+          "[STUB_TOO_POLITE_REPLY_2_GUEST_02]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_GUEST_02]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_GUEST_02]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "teeth",
+          "traitId": "fp_white_teeth",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_white_teeth]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_square_01",
+        "hair": "hair_long_01",
+        "eyes": "eyes_round_01",
+        "mouth": "mouth_smile_01",
+        "outfit": "outfit_hoodie_01",
+        "accessory": "acc_bag_01",
+        "palette": {
+          "skin": 2,
+          "hair": "#35405a",
+          "top": "#5f8f8b"
+        }
+      }
+    },
+    {
+      "id": "guest_03",
+      "displayName": "[STUB_GUEST_03]",
+      "fullName": "[STUB_GUEST_FULLNAME_03]",
+      "idCardNumber": "3-3001-00003-03-3",
+      "quirkProfile": {
+        "registryNote": "[STUB_QUIRK_NOTE_GUEST_03]",
+        "chatStyle": "ALL_CAPS",
+        "normalResponses": [
+          "[STUB_QUIRKY_REPLY_1_GUEST_03]",
+          "[STUB_QUIRKY_REPLY_2_GUEST_03]"
+        ],
+        "mimicOverNormalResponses": [
+          "[STUB_TOO_POLITE_REPLY_1_GUEST_03]",
+          "[STUB_TOO_POLITE_REPLY_2_GUEST_03]"
+        ],
+        "inspectionReactions": {
+          "realAnnoyed": "[STUB_REAL_ANNOYED_LINE_GUEST_03]",
+          "mimicUncanny": "[STUB_MIMIC_COUNTER_LINE_GUEST_03]"
+        }
+      },
+      "falsePositiveTraits": [
+        {
+          "zone": "hands",
+          "traitId": "fp_soil_hands",
+          "explanation": "[STUB_EXPLANATION_FOR_fp_soil_hands]"
+        }
+      ],
+      "svgLayers": {
+        "baseFace": "face_oval_01",
+        "hair": "hair_bun_01",
+        "eyes": "eyes_round_01",
+        "mouth": "mouth_neutral_01",
+        "outfit": "outfit_shirt_01",
+        "accessory": "acc_bag_01",
+        "palette": {
+          "skin": 1,
+          "hair": "#7a3b3b",
+          "top": "#d3a24c"
+        }
+      }
+    }
+  ],
+  "dialogueQuestions": {
+    "RESIDENT": [
+      {
+        "id": "q_where",
+        "prompt": "ไปไหนมาครับดึกขนาดนี้"
+      },
+      {
+        "id": "q_room",
+        "prompt": "[STUB_PROMPT_ROOM]"
+      },
+      {
+        "id": "q_habit",
+        "prompt": "[STUB_PROMPT_HABIT]"
+      }
+    ],
+    "RIDER": [
+      {
+        "id": "q_order",
+        "prompt": "[STUB_PROMPT_ORDER]"
+      },
+      {
+        "id": "q_customer",
+        "prompt": "[STUB_PROMPT_CUSTOMER]"
+      },
+      {
+        "id": "q_shop",
+        "prompt": "[STUB_PROMPT_SHOP]"
+      }
+    ],
+    "OVERNIGHT_GUEST": [
+      {
+        "id": "q_host",
+        "prompt": "[STUB_PROMPT_HOST]"
+      },
+      {
+        "id": "q_stay",
+        "prompt": "[STUB_PROMPT_STAY]"
+      },
+      {
+        "id": "q_known",
+        "prompt": "[STUB_PROMPT_HOW_KNOWN]"
+      }
+    ]
+  },
+  "orderItems": [
+    "[STUB_ORDER_ITEM_1]",
+    "[STUB_ORDER_ITEM_2]",
+    "[STUB_ORDER_ITEM_3]"
+  ],
+  "texts": {
+    "greetings": {
+      "RESIDENT": [
+        "[STUB_GREETING_RESIDENT]"
+      ],
+      "RIDER": [
+        "[STUB_GREETING_RIDER]"
+      ],
+      "OVERNIGHT_GUEST": [
+        "[STUB_GREETING_GUEST]"
+      ]
+    },
+    "shiftOpen": [
+      "[STUB_CHAT_SHIFT_OPEN]"
+    ],
+    "ambientChat": {
+      "CHAOTIC_THAI": [
+        "[STUB_CHAT_CHAOTIC]"
+      ],
+      "ALL_CAPS": [
+        "[STUB_CHAT_CAPS]"
+      ],
+      "SHORT_GRUMPY": [
+        "[STUB_CHAT_GRUMPY]"
+      ],
+      "EMOJI_SPAM": [
+        "[STUB_CHAT_EMOJI]"
+      ]
+    },
+    "compromisedChat": [
+      "[STUB_CHAT_TOO_POLITE]"
+    ],
+    "compromisedRepeat": [
+      "[STUB_CHAT_REPEAT_3AM]"
+    ],
+    "hostNotice": [
+      "[STUB_HOST_NOTICE] {guestName}"
+    ],
+    "lineContradictions": {
+      "TYPING_WHILE_HANDS_FULL": [
+        "[STUB_LINE_TYPING_CONTRADICTION]"
+      ],
+      "ALREADY_INSIDE_CHAT": [
+        "[STUB_LINE_ALREADY_INSIDE]"
+      ],
+      "WRONG_TONE": [
+        "[STUB_LINE_WRONG_TONE]"
+      ],
+      "ORDER_MISMATCH": [
+        "[STUB_LINE_ORDER_MISMATCH]"
+      ]
+    },
+    "adjacentHint": {
+      "horizontal": [
+        "[STUB_ADJACENT_CREEPY_HINT_SIDE]"
+      ],
+      "vertical": [
+        "[STUB_ADJACENT_CREEPY_HINT_FLOOR]"
+      ]
+    },
+    "complaintDenied": {
+      "RESIDENT": [
+        "[STUB_COMPLAINT_DENIED]"
+      ],
+      "RIDER": [
+        "[STUB_COMPLAINT_RIDER_DENIED]"
+      ],
+      "OVERNIGHT_GUEST": [
+        "[STUB_COMPLAINT_GUEST_DENIED]"
+      ]
+    },
+    "complaintChecked": [
+      "[STUB_COMPLAINT_CHECKED]"
+    ],
+    "roomSilenced": [
+      "[STUB_ROOM_SILENCED_NOTICE] {room}"
+    ],
+    "quietMorning": [
+      "[STUB_QUIET_MORNING]"
+    ],
+    "creepyTalkBack": [
+      "[STUB_CREEPY_TALK_BACK]"
+    ],
+    "endings": {
+      "ENDING_PERFECT": "[STUB_TEXT_ENDING_PERFECT]",
+      "ENDING_SURVIVED": "[STUB_TEXT_ENDING_SURVIVED]",
+      "ENDING_PARANOID": "[STUB_TEXT_ENDING_PARANOID]",
+      "BAD_END_FIRED": "[STUB_TEXT_BAD_END_FIRED]",
+      "BAD_END_COLLAPSE": "[STUB_TEXT_BAD_END_COLLAPSE]"
+    }
+  }
+}

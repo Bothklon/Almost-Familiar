@@ -1,0 +1,100 @@
+/* ส่วนเสริมของ UI จริงที่ layout.css ยังไม่มี (ไม่แก้ไฟล์ของทีมอาร์ต) */
+.topbar .menu-btn { font-size: 24px; line-height: 1; }
+.booth-blinds.is-half { transform: translateY(-50%); }
+
+/* เส้นทางเดิน: ซ้าย > กระจก > ขวา (เข้าหอ) ขนาดตัวเท่าเดิมตลอด  โดนปฏิเสธ: กลับไปทางซ้าย
+   ขาที่ก้าวอยู่ใน horror-fx.css */
+.walker, .walk-face { position: absolute; inset: 0; }
+.walk-face > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.is-walking .walker { animation: walk-in var(--walk-in, 1.56s) cubic-bezier(.3, .55, .55, 1) both; }
+.is-walking .walk-face, .is-going-in .walk-face, .is-going-away .walk-face { animation: walk-bob .52s ease-in-out infinite; }
+.is-going-in .walker { animation: walk-right 1.15s cubic-bezier(.45, 0, .8, .7) both; }
+.is-going-away .walker { animation: walk-left 1.15s cubic-bezier(.45, 0, .8, .7) both; }
+/* ตัวไม่ปลอม: ชะงักกลางทางก่อนพุ่ง */
+.booth.is-frozen .walker, .booth.is-frozen .walk-face { animation-play-state: paused !important; }
+@keyframes walk-in { from { transform: translateX(-120%); } }
+@keyframes walk-in-steps { 0% { transform: translateX(-60%); } 34% { transform: translateX(-28%); } 68%, 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .app:not(.play-anyway) .booth.is-walking .walker { animation: walk-in-steps var(--walk-in, 1.56s) steps(1) both !important; }
+}
+@keyframes walk-right { to { transform: translateX(140%); } }
+@keyframes walk-left { to { transform: translateX(-140%); } }
+@keyframes walk-bob { 0%, 50%, 100% { transform: none; } 25% { transform: translateY(-1.8%) rotate(-1deg); } 75% { transform: translateY(-1.8%) rotate(1deg); } }
+
+.claim-tag { position: absolute; z-index: 5; top: 7px; left: 50%; transform: translateX(-50%) rotate(-1deg); margin: 0; padding: 2px 12px 3px; background: var(--tape); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.speech { position: absolute; z-index: 5; left: 14px; right: 14px; bottom: 8px; display: grid; gap: 14px; pointer-events: none; }
+.speech .bubble { position: relative; left: auto; right: auto; bottom: auto; overflow-wrap: anywhere; }
+.mentor-note { display: flex; align-items: center; gap: 9px; padding: 5px 12px 5px 6px; background: var(--gold); font-size: 14px; font-weight: 700; box-shadow: var(--cast); border-radius: 6px 3px 7px 4px; overflow-wrap: anywhere; }
+.mentor-note[hidden] { display: none; }
+.mentor-photo { flex: none; width: 34px; height: 42px; }
+.mentor-photo svg { display: block; width: 100%; height: 100%; }
+
+.modal.on-top { z-index: 30; }
+.modal.is-full .sheet { max-height: 100%; height: 100%; }
+.modal.is-full .zoom-lens { aspect-ratio: auto; height: 62%; }
+.line-sheet .sheet { height: 82%; }
+.lens-note { height: 100%; margin: 0; display: grid; place-items: center; color: var(--cream); }
+.lens-line { min-height: 1.55em; margin: 10px 0 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.zones .tool-btn { min-height: 54px; }
+.zones .tool-btn.is-active { background: var(--gold); }
+.zones small { font-size: 13px; font-weight: 400; }
+.doc-card { display: flex; gap: 16px; padding: 16px; background: var(--paper); box-shadow: var(--cast); }
+.id-card { background: #cfdcd0; }
+.key-card { background: #a9bdc6; }
+.id-card .photo { flex: none; width: 104px; height: 130px; }
+.doc-card dl { margin: 0; min-width: 0; }
+.doc-card dt { font-size: 13px; }
+.doc-card dd { margin: 0 0 8px; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+.talk-log p { margin: 4px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+.registry-row > div { min-width: 0; }
+.registry-row p { overflow-wrap: anywhere; }
+.registry-row .status { margin-left: 8px; padding: 1px 8px 2px; font-size: 13px; font-weight: 700; background: #cfdcd0; }
+.registry-row .status-vacant, .registry-row .status-away { background: var(--ink); color: var(--paper); }
+.chat .empty { margin: 0; }
+.chat-msg time { display: block; font-size: 12px; color: #5d6b66; }
+.chat-msg.system { align-self: center; background: #dfe6da; text-align: center; }
+
+.notice { padding: 12px 14px; background: var(--paper); box-shadow: var(--cast); }
+.notice h3 { margin: 10px 0 4px; font-size: 16px; line-height: 1.5; }
+.notice h3:first-child { margin-top: 0; }
+.notice p { margin: 0; font-size: 15px; }
+.notice-list { margin: 0; padding: 0 0 0 20px; }
+.notice-list li { margin-bottom: 6px; }
+.notice-list em { margin-left: 8px; padding: 1px 8px 2px; background: var(--red); color: var(--paper); font-size: 13px; font-style: normal; font-weight: 700; }
+.morning { display: flex; flex-direction: column; gap: 14px; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+.morning > * { flex: none; }
+.morning h1 { margin: 0; font-size: 28px; line-height: 1.45; }
+.morning .sub { margin: -12px 0 0; }
+.morning .choice { margin: 0; text-align: center; }
+.morning .btn-open { margin-top: auto; }
+.briefing { background: var(--kraft); }
+.summary { margin: 0; padding: 10px 14px 10px 32px; background: var(--paper); }
+.title-menu .choice { min-height: 48px; }
+.toast { position: absolute; z-index: 35; top: 58px; left: 50%; transform: translateX(-50%) rotate(-1deg); width: max-content; max-width: 90%; margin: 0; padding: 7px 16px 8px; background: var(--red); color: var(--paper); font-weight: 700; box-shadow: var(--cast); }
+.load-error { padding: 24px; color: var(--cream); }
+
+@media (max-width: 370px) {
+  .topbar { font-size: 13px; gap: 2px; }
+  .topbar .tape-label { gap: 5px; padding: 0 7px; }
+}
+.spotlight.below p { top: calc(100% + 9px); bottom: auto; }
+.spotlight.over-sheet { z-index: 11; }
+.line-sheet .sheet { display: flex; flex-direction: column; }
+.line-sheet .chat { flex: 1 0 auto; }
+.line-sheet .choice { position: sticky; bottom: 0; flex: none; min-height: 48px; margin: 12px 0 0; background: var(--gold); }
+
+/* เนื้อเรื่อง */
+.notice + .notice { margin-top: 14px; }
+.morning .notice + .notice { margin-top: 0; }
+.notice .choice { margin-top: 10px; background: var(--cream); text-align: left; }
+.registry-row .former { margin-top: 6px; font-weight: 700; color: var(--red); }
+.title-screen.ending { overflow-y: auto; }
+.title-screen.ending > * { flex: none; }
+.title-screen.ending .title-art { flex: none; height: 34vh; }
+.title-screen.ending .title-card { transform: none; }
+.title-screen.ending .title-card h1 { font-size: 28px; }
+.title-screen.ending .title-card p + p { margin-top: 8px; }
+.story-more { margin-top: 12px; border-top: 2px dashed var(--ink); }
+.story-more summary { display: flex; align-items: center; min-height: 44px; font-weight: 700; cursor: pointer; }
+.story-more summary::before { content: '+'; width: 22px; font-size: 20px; }
+.story-more[open] summary::before { content: '−'; }

@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 1,
+  "rules": {
+    "ownerWarningLimit": 5,
+    "compromisedLimit": 4,
+    "unjustifiedPerWarning": 2,
+    "carryUnjustifiedAcrossNights": true,
+    "dialogueBudget": 2,
+    "campaignNights": 15,
+    "perfectMaxWarnings": 1,
+    "paranoidMinWarnings": 3,
+    "complaintChance": 0.8,
+    "complaintChanceJustified": 0.25,
+    "falseCueChance": 0,
+    "highSeverity": 2,
+    "gaslightFromNight": 11,
+    "doubleKnockFromNight": 11,
+    "monsterRush": { "ids": ["grin", "eyes", "neck", "hands", "rip"], "fromNight": 2, "firstByNight": 4, "chance": 0.35 },
+    "pairs": {
+      "rooms": 2,
+      "fromNight": 6,
+      "unsureChance": 0.2,
+      "wrongChance": 0.1,
+      "guessChance": 0.25
+    },
+    "contagion": {
+      "minNights": 2,
+      "chance": 0.35,
+      "selfWeight": 0.6,
+      "horizontalWeight": 3,
+      "verticalWeight": 1
+    }
+  },
+  "timing": {
+    "shiftStartMin": 60,
+    "shiftEndMin": 300,
+    "repeatChatMin": 180,
+    "frozenClock": "03:33",
+    "mimicDelayMs": [
+      1200,
+      1800
+    ],
+    "realDelayMs": [
+      150,
+      300
+    ],
+    "cutoffRampSec": 0.05,
+    "ambientFadeMs": 1800,
+    "typingMs": 1600
+  },
+  "nights": [
+    {
+      "from": 1,
+      "to": 2,
+      "queueCounts": [
+        4,
+        4
+      ],
+      "mimicRange": [
+        1,
+        2
+      ],
+      "guestWeights": {
+        "RESIDENT": 1
+      },
+      "tolerance": 3,
+      "fpChance": 0.5,
+      "minFalsePositives": 1,
+      "tells": {
+        "doc": 0.7,
+        "dialogue": 0.6,
+        "line": 0.5
+      },
+      "tamperSubtlety": 0,
+      "trapRoomChance": 0.15,
+      "physicalAnomalies": [
+        1,
+        1
+      ],
+      "away": {
+        "max": 0,
+        "chance": 0,
+        "nights": [
+          1,
+          1
+        ]
+      },
+      "ambientChatChance": 0.6,
+      "compromisedChat": false,
+      "enterCutoffChance": 0,
+      "counterReactionChance": 0,
+      "doubleKnockChance": 0,
+      "gaslightChance": 0,
+      "lightFlickerChance": 0
+    },
+    {
+      "from": 3,
+      "to": 5,
+      "queueCounts": [
+        5,
+        5,
+        5
+      ],
+      "mimicRange": [
+        1,
+        3
+      ],
+      "guestWeights": {
+        "RESIDENT": 3,
+        "RIDER": 1
+      },
+      "tolerance": 3,
+      "fpChance": 0.55,
+      "minFalsePositives": 1,
+      "tells": {
+        "doc": 0.6,
+        "dialogue": 0.6,
+        "line": 0.5
+      },
+      "tamperSubtlety": 0,
+      "trapRoomChance": 0.25,
+      "physicalAnomalies": [
+        1,
+        1
+      ],
+      "away": {
+        "max": 1,
+        "chance": 0.6,
+        "nights": [
+          1,
+          2
+        ]
+      },
+      "ambientChatChance": 0.6,
+      "compromisedChat": false,
+      "enterCutoffChance": 0.25,
+      "counterReactionChance": 0,
+      "doubleKnockChance": 0,
+      "gaslightChance": 0,
+      "lightFlickerChance": 0
+    },
+    {
+      "from": 6,
+      "to": 10,
+      "queueCounts": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "mimicRange": [
+        2,
+        3
+      ],
+      "guestWeights": {
+        "RESIDENT": 3,
+        "RIDER": 1,
+        "OVERNIGHT_GUEST": 1
+      },
+      "tolerance": 4,
+      "fpChance": 0.6,
+      "minFalsePositives": 1,
+      "tells": {
+        "doc": 0.5,
+        "dialogue": 0.55,
+        "line": 0.5
+      },
+      "tamperSubtlety": 1,
+      "trapRoomChance": 0.25,
+      "physicalAnomalies": [
+        1,
+        2
+      ],
+      "away": {
+        "max": 1,
+        "chance": 0.6,
+        "nights": [
+          1,
+          2
+        ]
+      },
+      "ambientChatChance": 0.65,
+      "compromisedChat": true,
+      "enterCutoffChance": 0.3,
+      "counterReactionChance": 0.25,
+      "doubleKnockChance": 0,
+      "gaslightChance": 0,
+      "lightFlickerChance": 0
+    },
+    {
+      "from": 11,
+      "to": 15,
+      "queueCounts": [
+        7,
+        7,
+        7,
+        8,
+        8
+      ],
+      "mimicRange": [
+        3,
+        4
+      ],
+      "guestWeights": {
+        "RESIDENT": 3,
+        "RIDER": 1,
+        "OVERNIGHT_GUEST": 1
+      },
+      "tolerance": 4,
+      "fpChance": 0.65,
+      "minFalsePositives": 1,
+      "tells": {
+        "doc": 0.45,
+        "dialogue": 0.5,
+        "line": 0.5
+      },
+      "tamperSubtlety": 2,
+      "trapRoomChance": 0.2,
+      "physicalAnomalies": [
+        1,
+        2
+      ],
+      "away": {
+        "max": 1,
+        "chance": 0.6,
+        "nights": [
+          1,
+          2
+        ]
+      },
+      "ambientChatChance": 0.7,
+      "compromisedChat": true,
+      "enterCutoffChance": 0.35,
+      "counterReactionChance": 0.35,
+      "doubleKnockChance": 0.6,
+      "gaslightChance": 0.35,
+      "lightFlickerChance": 0.3
+    }
+  ],
+  "endless": {
+    "startNight": 16,
+    "queueBase": 6,
+    "queueStep": 3,
+    "queueCap": 10,
+    "mimicRateBase": 0.42,
+    "mimicRateStep": 0.01,
+    "mimicRateCap": 0.6,
+    "doubleKnockBase": 0.6,
+    "doubleKnockStep": 0.02,
+    "doubleKnockCap": 0.85
+  }
+}

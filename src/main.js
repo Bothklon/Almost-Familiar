@@ -1,0 +1,424 @@
+// Bootstrap: โหลดข้อมูล ต่อ reducer เข้ากับ UI เสียง และเซฟ
+import { ACTION, EVENT, GASLIGHT, PHASE, REACTION } from './core/constants.js';
+import { assembleData } from './core/content.js';
+import { validateData } from './core/state.js';
+import { createStorage } from './core/storage.js';
+import { createGameMachine, visibleWarnings } from './engine/gameMachine.js';
+import { residentsOf } from './engine/dormSim.js';
+import { validateStory } from './engine/story.js';
+import { validateRoommates } from './engine/roommate.js';
+import { createSynthAudio } from './audio/synthAudio.js';
+import { createBoothView } from './ui/boothView.js';
+import { bulletinSheet, createDeskView, lineSheet, registrySheet } from './ui/deskView.js';
+import { bigButton, choice, h, iconButton, nightLabel, sheet } from './ui/dom.js';
+import { inspectSheet } from './ui/inspectModal.js';
+import { briefingScreen, endingScreen, morningScreen, titleScreen } from './ui/morningView.js';
+import { renderJumpscare } from './ui/monsters.js';
+import { createSpotlight } from './ui/spotlight.js';
+import { createTrayView, docSheet, talkSheet } from './ui/trayView.js';
+import { WALK_IN_MS } from './ui/walker.js';
+
+const TICK_MS = 100;
+const MOTION_KEY = 'almost-familiar:motion';
+const NEXT_MS = 1500;
+// ตัวไม่ปลอม: เดินมาได้ครึ่งทาง > ชะงัก เสียงดับ > พุ่งใส่จอ > จอดำ
+const RUSH = { stopMs: 950, leapMs: 1400, blackMs: 2900, endMs: 3700 };
+const NEXT_AFTER_REACTION_MS = 2800;
+const app = document.getElementById('app');
+
+async function loadData() {
+  const file = async (name) => {
+    const res = await fetch(new URL(`../data/${name}.json`, import.meta.url));
+    if (!res.ok) throw new Error(`โหลด data/${name}.json ไม่ได้ (${res.status})`);
+    return res.json();
+  };
+  const [roster, anomalies, nightConfig, night0, story, starLines, roommates, heroArt] = await Promise.all(
+    ['roster_th', 'anomalies', 'night_config', 'night0_script_th', 'story_th', 'star_lines_th', 'roommates_th', 'hero_art'].map(file)
+  );
+  return assembleData({ roster, anomalies, nightConfig, night0, story, starLines, roommates, heroArt });
+}
+
+function browserStorage() {
+  try { return window.localStorage; } catch { return null; } // createStorage จะเก็บในหน่วยความจำแทน
+}
+
+function newSeed() {
+  const fixed = Number(new URLSearchParams(location.search).get('seed'));
+  return fixed > 0 ? fixed : crypto.getRandomValues(new Uint32Array(1))[0];
+}
+
+function startGame(data) {
+  const machine = createGameMachine(data);
+  const storage = createStorage(browserStorage(), data.roster);
+  let state = storage.load();
+  const audio = createSynthAudio({ muted: state.muted });
+  const visitorUi = () => ({
+    bubble: null, mentorLine: null, mood: 'neutral', gaze: { x: 0, y: 0 }, talking: false, waiting: false, lens: null, walking: false, leaving: null, doorLocked: false, rush: null
+  });
+  const ui = { ...visitorUi(), sheet: null, floor: 1, blinds: 0, typing: null, held: new Set(), confirm: null, toast: null };
+  let pointer = null;
+  let saveWarned = false;
+  let scare = null;
+  let arrive = null; // จบท่าเดินเข้า แล้วทักทาย
+
+  // ---------- เวลา: แยกกลุ่มเพื่อยกเลิกได้เมื่อเปลี่ยนฉาก ----------
+  const timers = { visitor: new Set(), flow: new Set(), line: new Set() };
+  function later(group, ms, fn) {
+    const id = setTimeout(() => { timers[group].delete(id); fn(); render(); }, ms);
+    timers[group].add(id);
+  }
+  function clearTimers(...groups) {
+    for (const g of groups) { timers[g].forEach(clearTimeout); timers[g].clear(); }
+  }
+
+  const fx = (name, on) => app.classList.toggle(name, on);
+  function fxOnce(name, ms) {
+    fx(name, false);
+    void app.offsetWidth;
+    fx(name, true);
+    setTimeout(() => fx(name, false), ms);
+  }
+  function toast(text) {
+    ui.toast = text;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { ui.toast = null; render(); }, 2200);
+  }
+
+  function save(target) {
+    const result = storage.save(target);
+    if (result.ok || saveWarned) return;
+    saveWarned = true;
+    toast('บันทึกเกมลงเครื่องนี้ไม่ได้');
+  }
+
+  /** ล้างเอฟเฟกต์ของฉากเดิมทั้งหมด */
+  function resetScene() {
+    clearTimers('visitor', 'flow', 'line');
+    Object.assign(ui, visitorUi(), { sheet: null, blinds: 0, typing: null, confirm: null });
+    ui.held.clear();
+    scare?.remove();
+    for (const name of ['fx-cutoff', 'fx-glitch', 'fx-shake', 'fx-black', 'lamp-flicker']) fx(name, false);
+    audio.restore();
+  }
+
+  function showTyping(room, from, ms) {
+    const typing = { room, from };
+    ui.typing = typing;
+    later('line', ms, () => { if (ui.typing === typing) ui.typing = null; });
+  }
+
+  /** ปุ่มตรวจและปุ่มตัดสินใจล็อกตลอดฉาก (ui.walking) จึงไล่มันก่อนไม่ได้ */
+  function playRush(monster, then) {
+    clearTimers('visitor', 'flow');
+    Object.assign(ui, visitorUi(), { sheet: null, blinds: 0, rush: monster, walking: true });
+    later('flow', RUSH.stopMs, () => { ui.mood = 'annoyed'; audio.cutoff(); fx('fx-cutoff', true); });
+    later('flow', RUSH.leapMs, () => {
+      ui.sheet = null;
+      audio.play('glassBang'); // เสียงชั่วคราว รอเสียงจริงจากทีมเสียง
+      scare = renderJumpscare(monster);
+      scare.classList.toggle('play-anyway', fullMotion());
+      app.append(scare);
+    });
+    later('flow', RUSH.blackMs, () => { scare.remove(); fx('fx-black', true); });
+    later('flow', RUSH.endMs, () => {
+      fx('fx-black', false);
+      fx('fx-cutoff', false);
+      audio.restore();
+      ui.rush = null;
+      then();
+    });
+  }
+
+  // ---------- อีเวนต์จาก engine ----------
+  function handleEvents(events) {
+    const rushAt = events.findIndex((e) => e.type === EVENT.MONSTER_RUSH);
+    if (rushAt >= 0) {
+      handleEvents(events.slice(0, rushAt));
+      playRush(events[rushAt].monster, () => handleEvents(events.slice(rushAt + 1)));
+      return;
+    }
+    let typingMs = 0; // ข้อความที่ตามหลัง LINE_TYPING ต้องโผล่หลังพิมพ์เสร็จ
+    const reacted = events.some((e) => e.type === EVENT.COUNTER_REACTION);
+    const on = {
+      [EVENT.PHASE_CHANGED]: ({ phase }) => {
+        if (phase === PHASE.INSPECT_ZOOM) ui.lens = null;
+        if ([PHASE.NIGHT_BRIEFING, PHASE.MORNING_REPORT, PHASE.ENDING, PHASE.TITLE].includes(phase)) resetScene();
+      },
+      [EVENT.VISITOR_ENTERED]: ({ greeting }) => {
+        clearTimers('visitor', 'flow');
+        Object.assign(ui, visitorUi(), { sheet: null, blinds: 0 });
+        arrive = () => Object.assign(ui, { walking: false, bubble: greeting });
+        ui.walking = true;
+        later('visitor', WALK_IN_MS, arrive);
+      },
+      [EVENT.DIALOGUE_REPLY]: ({ text, delayMs }) => {
+        Object.assign(ui, { bubble: '...', waiting: true });
+        later('visitor', delayMs, () => {
+          Object.assign(ui, { bubble: text, waiting: false, talking: true });
+          later('visitor', 700, () => { ui.talking = false; });
+        });
+      },
+      [EVENT.INSPECT_RESULT]: ({ zone, zoneData, line, delayMs, fullscreen }) => {
+        ui.lens = { zone, zoneData, line, fullscreen, ready: delayMs === 0 };
+        if (delayMs) {
+          later('visitor', delayMs, () => {
+            if (ui.lens?.zone === zone) ui.lens.ready = true;
+            ui.bubble = line;
+          });
+        }
+      },
+      [EVENT.LINE_TYPING]: ({ room, from, ms }) => { typingMs = ms; showTyping(room, from, ms); },
+      [EVENT.LINE_MESSAGE]: ({ message }) => {
+        if (!typingMs) return;
+        ui.held.add(message.id);
+        later('line', typingMs, () => ui.held.delete(message.id));
+      },
+      [EVENT.SFX]: ({ name, delayMs = 0 }) => {
+        const wait = name === 'line_ping' ? typingMs : 0;
+        if (name === 'line_ping') typingMs = 0;
+        audio.play(name.replace(/_(\w)/g, (_, c) => c.toUpperCase()), delayMs + wait);
+      },
+      [EVENT.OWNER_WARNING]: ({ deferReveal, reason }) => {
+        if (!deferReveal) toast(reason === 'DENIED_REAL' ? 'ไล่คนจริง ใบเตือน +1' : 'ตรวจคนจริงเกินเหตุ ใบเตือน +1');
+      },
+      [EVENT.DECISION_RESOLVED]: ({ decision }) => {
+        clearTimers('visitor');
+        Object.assign(ui, { sheet: null, lens: null, waiting: false, mentorLine: null, walking: false });
+        // คนที่ยังมีปฏิกิริยาหลังมู่ลี่ปิด ยังไม่เดินไปไหน
+        ui.leaving = decision === 'ADMIT' ? 'IN' : reacted ? null : 'AWAY';
+        if (!reacted) ui.bubble = null;
+        later('flow', reacted ? NEXT_AFTER_REACTION_MS : NEXT_MS, () => dispatch({ type: ACTION.NEXT_VISITOR }));
+      },
+      [EVENT.AUDIO_CUTOFF]: ({ rampSec }) => { audio.cutoff(rampSec); fx('fx-cutoff', true); },
+      [EVENT.AUDIO_RESTORE]: ({ fadeMs }) => { audio.restore(fadeMs); fx('fx-cutoff', false); },
+      [EVENT.UNCANNY_DELAY]: ({ stareAtCursor }) => { if (stareAtCursor) ui.gaze = booth.gazeAt(pointer); },
+      [EVENT.COUNTER_REACTION]: ({ kind, text }) => {
+        if (kind === REACTION.DROP_SMILE) { ui.mood = 'drop'; fxOnce('fx-glitch', 900); }
+        if (kind === REACTION.TALK_BACK_CREEPY) { ui.bubble = text; talkBackInLens(text); }
+        if (kind === REACTION.BLIND_GLASS_BANG) { ui.bubble = null; fxOnce('fx-shake', 500); }
+      },
+      [EVENT.UI_GASLIGHTING]: ({ kind, room, ms }) => {
+        if (kind === GASLIGHT.PHANTOM_TYPING) showTyping(room, residentsOf(machine.dataFor(state).roster, room)[0].displayName, ms);
+      },
+      [EVENT.LIGHT_FLICKER]: () => fxOnce('lamp-flicker', 12000),
+      [EVENT.SCREEN_BLACK]: ({ ms }) => {
+        ui.sheet = null;
+        fx('fx-black', true);
+        later('flow', ms, () => fx('fx-black', false));
+      },
+      [EVENT.BLINDS_DOWN]: ({ amount }) => { ui.blinds = amount; ui.sheet = null; },
+      [EVENT.MENTOR_LINE]: ({ text }) => {
+        if (state.tutorial?.twist) Object.assign(ui, visitorUi(), { bubble: text, mood: 'smile', blinds: 0, sheet: null });
+        else ui.mentorLine = text;
+      },
+      [EVENT.MENTOR_LEFT]: () => { ui.bubble = null; },
+      [EVENT.TUTORIAL_BRAKE]: ({ text }) => { ui.mentorLine = text; fxOnce('fx-shake', 500); },
+      [EVENT.DOOR_LOCKED]: ({ shakeMs }) => {
+        ui.doorLocked = true;
+        later('visitor', shakeMs, () => { ui.doorLocked = false; });
+      },
+      [EVENT.FORCE_OPEN_LINE]: () => later('visitor', data.night0.twist.doorShakeMs, () => {
+        if (dispatch({ type: ACTION.OPEN_LINE })) ui.sheet = 'line';
+      }),
+      [EVENT.SAVE_REQUESTED]: () => save(state)
+    };
+    for (const event of events) on[event.type]?.(event);
+  }
+  /** คำพูดย้อนระหว่างซูมต้องเห็นใต้เลนส์ด้วย เพราะแผ่นตรวจบังบับเบิล */
+  function talkBackInLens(text) {
+    if (state.phase !== PHASE.INSPECT_ZOOM) return;
+    later('visitor', data.nightConfig.timing.mimicDelayMs[1] + 50, () => {
+      if (ui.lens) ui.lens.line = text;
+      ui.bubble = text;
+    });
+  }
+
+  function dispatch(action) {
+    const { state: next, events } = machine.reduce(state, action);
+    state = next;
+    handleEvents(events);
+    if (action.type !== ACTION.TICK || events.length) render();
+    if (state.tutorial?.twist) startClock();
+    return !events.some((e) => e.type === EVENT.ACTION_REJECTED);
+  }
+
+  // ---------- นาฬิกาของฉากหักมุมคืน 0 ----------
+  let clock = null;
+  function startClock() {
+    if (clock) return;
+    let last = performance.now();
+    clock = setInterval(() => {
+      if (!state.tutorial?.twist) { clearInterval(clock); clock = null; return; }
+      const now = performance.now();
+      const ms = Math.min(250, now - last); // สลับแท็บแล้วกลับมา เวลาไม่กระโดด
+      last = now;
+      dispatch({ type: ACTION.TICK, ms });
+    }, TICK_MS);
+  }
+
+  // ---------- คำสั่งจากปุ่ม ----------
+  function openSheet(name) { ui.sheet = name; render(); }
+  function closeSheet() {
+    ui.sheet = null;
+    ui.confirm = null;
+    if (state.lineOpen) dispatch({ type: ACTION.CLOSE_LINE });
+    else render();
+  }
+  function showFloor(floor) {
+    if (dispatch({ type: ACTION.OPEN_REGISTRY, floor })) { ui.floor = floor; openSheet('registry'); }
+  }
+  function toggleMute() {
+    dispatch({ type: ACTION.SET_MUTED, muted: !state.muted });
+    audio.setMuted(state.muted);
+    // กลางกะไม่บันทึก state ปัจจุบัน แก้เฉพาะค่าเสียงในเซฟล่าสุด
+    save({ ...storage.load(), muted: state.muted });
+  }
+  // เครื่องที่ตั้งลดภาพเคลื่อนไหวไว้จะเห็นเป็นภาพนิ่งทีละจังหวะ เปิดแบบเต็มได้จากเมนู
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const fullMotion = () => app.classList.contains('play-anyway');
+  try { fx('play-anyway', browserStorage()?.getItem(MOTION_KEY) === 'full'); } catch { /* ใช้ค่าตามเครื่อง */ }
+  function toggleMotion() {
+    fx('play-anyway', !fullMotion());
+    try { browserStorage()?.setItem(MOTION_KEY, fullMotion() ? 'full' : 'system'); } catch { /* จำไม่ได้ก็ยังใช้ได้รอบนี้ */ }
+    render();
+  }
+  const motionButton = () => reducedMotion.matches
+    && choice(fullMotion() ? 'ภาพเคลื่อนไหว: เต็ม' : 'ภาพเคลื่อนไหว: ลดตามเครื่อง', toggleMotion);
+  function toTitle() {
+    if (state.phase === PHASE.ENDING) { dispatch({ type: ACTION.GO_TITLE }); return; }
+    state = storage.load();
+    resetScene();
+    render();
+  }
+  function start(type) {
+    const go = () => { ui.confirm = null; dispatch({ type, seed: newSeed() }); };
+    if (!state.resumePhase) { go(); return; }
+    ui.confirm = go;
+    openSheet('confirm');
+  }
+
+  // ---------- โครงหน้าจอ ----------
+  const ctx = { data, machine, dispatch, openSheet, close: closeSheet, showFloor, start, toTitle, toggleMute, motionButton };
+  const booth = createBoothView(data);
+  // แตะฉากเพื่อข้ามท่าเดิน
+  booth.node.addEventListener('click', () => {
+    if (!ui.walking || ui.rush) return;
+    clearTimers('visitor');
+    arrive();
+    render();
+  });
+  const tray = createTrayView(ctx);
+  const desk = createDeskView({ ...ctx, openRegistry: () => showFloor(ui.floor) });
+  const spotlight = createSpotlight(app, data);
+  const nightText = h('span');
+  const queueText = h('span');
+  const warnings = h('span', { class: 'warnings', role: 'img' },
+    Array.from({ length: data.nightConfig.rules.ownerWarningLimit }, () => h('i')));
+  const mute = iconButton({ cls: 'icon-btn', icon: 'sound', aria: 'ปิดเสียง', onclick: toggleMute });
+  const toastNode = h('p', { class: 'toast', role: 'status', hidden: true });
+  const topbar = h('header', { class: 'topbar' }, h('div', { class: 'tape-label' }, nightText, queueText, warnings), mute.node,
+      h('button', { class: 'icon-btn menu-btn', type: 'button', 'aria-label': 'เมนู', onclick: () => openSheet('menu') }, '≡'));
+  const zones = [topbar, booth.node, tray.node, desk.node];
+  app.append(...zones, spotlight.node, toastNode);
+
+  const SCREENS = {
+    [PHASE.TITLE]: titleScreen, [PHASE.NIGHT_BRIEFING]: briefingScreen, [PHASE.MORNING_REPORT]: morningScreen, [PHASE.ENDING]: endingScreen
+  };
+  const SHEETS = {
+    idCard: (c) => docSheet('idCard', c), keycard: (c) => docSheet('keycard', c), orderSlip: (c) => docSheet('orderSlip', c),
+    talk: talkSheet, registry: registrySheet, line: lineSheet, bulletin: bulletinSheet,
+    menu: () => sheet({ title: 'พักกะ', onClose: closeSheet },
+      choice('เล่นต่อ', closeSheet), choice(state.muted ? 'เปิดเสียง' : 'ปิดเสียง', toggleMute), motionButton(),
+      choice('กลับหน้าแรก (คืนนี้เริ่มใหม่)', toTitle)),
+    confirm: () => sheet({ title: 'เริ่มใหม่ทับเซฟเดิม?', onClose: closeSheet, cls: 'on-top' },
+      h('p', {}, `เซฟ${nightLabel(state, data)}จะหายไป สถิติและโหมดที่ปลดล็อกแล้วยังอยู่`),
+      bigButton('เริ่มใหม่', () => ui.confirm?.(), { style: 'width:100%;margin-bottom:14px' }), choice('ยกเลิก', closeSheet))
+  };
+
+  let screenNode = null;
+  let sheetNode = null;
+  let sheetName = null;
+  let shownMute = false;
+
+  function renderSheet(view) {
+    const name = state.phase === PHASE.INSPECT_ZOOM ? 'inspect' : ui.sheet;
+    const old = sheetNode?.querySelector('.sheet');
+    const scroll = old?.scrollTop ?? 0;
+    const atEnd = !old || old.scrollHeight - old.clientHeight - scroll < 40;
+    const buttons = (root) => [...root.querySelectorAll('button')];
+    const focused = old ? buttons(old).indexOf(document.activeElement) : -1;
+    sheetNode?.remove();
+    sheetNode = name ? (name === 'inspect' ? inspectSheet(view) : SHEETS[name](view)) : null;
+    if (sheetNode) {
+      app.append(sheetNode);
+      const panel = sheetNode.querySelector('.sheet');
+      const isNew = name !== sheetName;
+      if (name === 'line' && (isNew || atEnd)) panel.scrollTop = panel.scrollHeight;
+      else if (!isNew) panel.scrollTop = scroll;
+      const focus = isNew ? panel.querySelector('.close') : buttons(panel)[focused];
+      focus?.focus({ preventScroll: true });
+    }
+    sheetName = sheetNode ? name : null;
+  }
+
+  function render() {
+    const view = { ...ctx, data: machine.dataFor(state), state, ui };
+    const { phase } = state;
+    nightText.textContent = nightLabel(state, data);
+    const left = Math.max(0, state.queue.length - state.queueIndex);
+    queueText.textContent = state.tutorial ? '' : `เหลือ ${left} คิว`;
+    const count = visibleWarnings(state);
+    [...warnings.children].forEach((n, i) => n.classList.toggle('on', i < count));
+    warnings.setAttribute('aria-label', `ใบเตือน ${count} จาก ${warnings.children.length}`);
+    if (state.muted !== shownMute) {
+      shownMute = state.muted;
+      mute.setIcon(shownMute ? 'mute' : 'sound');
+      mute.node.setAttribute('aria-label', shownMute ? 'เปิดเสียง' : 'ปิดเสียง');
+    }
+    booth.update(view);
+    tray.update(view);
+    desk.update(view);
+
+    const screen = SCREENS[phase]?.(view) ?? null;
+    // หน้าจอเต็มทับอยู่: ปุ่มข้างหลังต้องไม่รับโฟกัส
+    for (const zone of zones) zone.inert = Boolean(screen);
+    const scroll = screenNode?.dataset.phase === phase ? screenNode.scrollTop : 0;
+    screenNode?.remove();
+    screenNode = screen;
+    if (screen) {
+      screen.dataset.phase = phase;
+      app.append(screen);
+      screen.scrollTop = scroll;
+    }
+    renderSheet(view);
+    toastNode.hidden = !ui.toast;
+    toastNode.textContent = ui.toast ?? '';
+    spotlight.update(view);
+  }
+
+  // ---------- อินพุตส่วนกลาง ----------
+  app.addEventListener('pointerdown', (e) => { pointer = { x: e.clientX, y: e.clientY }; }, true);
+  for (const type of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(type, () => audio.unlock(), true);
+  app.addEventListener('click', (e) => { if (e.target.closest('button')) audio.play('uiClick'); }, true);
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (state.phase === PHASE.INSPECT_ZOOM) dispatch({ type: ACTION.CLOSE_INSPECT });
+    else if (ui.sheet) closeSheet();
+  });
+  window.addEventListener('resize', () => spotlight.update({ state, ui }));
+  render();
+
+  // สำหรับตรวจสอบเท่านั้น: เปิดด้วย ?debug
+  if (new URLSearchParams(location.search).has('debug')) window.__game = { getState: () => state, dispatch, audio, storage };
+}
+
+try {
+  const data = await loadData();
+  const errors = [...validateData(data), ...validateStory(data.story, data.roster, data.nightConfig.rules.campaignNights),
+    ...validateRoommates(data.roommates, data.roster)];
+  if (errors.length) console.error(`ข้อมูลใน data/ มีปัญหา ${errors.length} จุด:\n- ${errors.join('\n- ')}`);
+  startGame(data);
+} catch (error) {
+  console.error(error);
+  app.replaceChildren(h('p', { class: 'load-error', role: 'alert' }, 'เปิดเกมไม่ได้ ต้องเปิดผ่าน static server และไฟล์ใน data/ ต้องครบ'));
+}

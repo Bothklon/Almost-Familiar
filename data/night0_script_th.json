@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "mentor": {
+    "id": "mentor_guard",
+    "displayName": "พี่ทศ",
+    "svgLayers": {
+      "baseFace": "face_square_01",
+      "hair": "hair_short_01",
+      "eyes": "eyes_round_01",
+      "mouth": "mouth_smile_01",
+      "outfit": "outfit_guard_01",
+      "accessory": "acc_none",
+      "palette": {
+        "skin": 2,
+        "hair": "#3a3a42",
+        "top": "#4d6278"
+      }
+    }
+  },
+  "tolerance": 3,
+  "queues": [
+    {
+      "stubTag": "[STUB_N0_REAL_NORMAL]",
+      "guestType": "RESIDENT",
+      "residentRefId": "res_101",
+      "isMimic": false,
+      "unlock": [
+        "DOCS",
+        "REGISTRY",
+        "ADMIT"
+      ],
+      "mentorIntro": "คนแรก ง่ายๆ ดูบัตร ดูสมุด ตรงกันก็เปิด",
+      "wrongDecisionLine": "ใจเย็น บัตรตรง สมุดตรง คนจริงแน่นอน",
+      "docTamper": [],
+      "physicalZones": {},
+      "guide": [
+        {
+          "target": "idcard",
+          "text": "แตะบัตรประชาชนเพื่อเปิดดู",
+          "doneOn": "OPEN_DOC"
+        },
+        {
+          "target": "book",
+          "text": "เปิดสมุดทะเบียน เทียบชื่อกับห้อง",
+          "doneOn": "OPEN_REGISTRY"
+        },
+        {
+          "target": "admit",
+          "text": "ตรงกันครบ กดเปิดประตูได้",
+          "doneOn": "ADMIT"
+        }
+      ]
+    },
+    {
+      "stubTag": "[STUB_N0_REAL_QUIRKY]",
+      "guestType": "RESIDENT",
+      "residentRefId": "res_202",
+      "isMimic": false,
+      "unlock": [
+        "TALK",
+        "LINE"
+      ],
+      "mentorIntro": "คนนี้เพี้ยน แต่ที่นี่เพี้ยนคือปกติ อ่านโน้ตก่อน",
+      "wrongDecisionLine": "อย่าไล่ เพี้ยนตรงตามโน้ต แปลว่าตัวจริง",
+      "docTamper": [],
+      "physicalZones": {
+        "ears_neck": {
+          "state": "FALSE_POSITIVE",
+          "ruleId": "fp_new_piercing"
+        }
+      },
+      "confirmChat": "พี่ยาม!!! เราอยู่หน้าป้อม!!! ซูมหน้าเราหน่อย!!!",
+      "guide": [
+        {
+          "target": "talk",
+          "text": "ลองถามดู คุยได้ 2 ข้อต่อคน",
+          "doneOn": "ASK"
+        },
+        {
+          "target": "phone",
+          "text": "เช็กไลน์กลุ่มว่าตรงกันไหม",
+          "doneOn": "OPEN_LINE"
+        },
+        {
+          "target": "admit",
+          "text": "แปลกแต่ข้อมูลตรง ให้เข้าได้",
+          "doneOn": "ADMIT"
+        }
+      ]
+    },
+    {
+      "stubTag": "[STUB_N0_MIMIC_TEST]",
+      "guestType": "RESIDENT",
+      "residentRefId": "res_301_b",
+      "isMimic": true,
+      "unlock": [
+        "INSPECT",
+        "TOLERANCE",
+        "BULLETIN",
+        "DENY"
+      ],
+      "mentorIntro": "คนนี้สุภาพ ยิ้มแย้ม พี่ขนลุกเลย ลองตรวจดู",
+      "wrongDecisionLine": "เดี๋ยว ต้นไม่เคยใจดีกับใคร ดูตาอีกที",
+      "docTamper": [],
+      "anomalousDialogue": true,
+      "physicalZones": {
+        "eyes": {
+          "state": "ANOMALY",
+          "ruleId": "anom_dead_eyes"
+        }
+      },
+      "lineContradiction": {
+        "triggerOn": "ON_ENTER",
+        "type": "TYPING_WHILE_HANDS_FULL",
+        "messageStub": "ใครอยู่หน้าป้อมวะ หน้าเหมือนเราเลย"
+      },
+      "guide": [
+        {
+          "target": "inspect",
+          "text": "ขอตรวจดวงตา ใช้ความเกรงใจ 1 แต้ม",
+          "doneOn": "INSPECT_ZONE"
+        },
+        {
+          "target": "deny",
+          "text": "เจอพิรุธแล้ว กดปฏิเสธ",
+          "doneOn": "DENY"
+        }
+      ]
+    }
+  ],
+  "twist": {
+    "farewellLine": "เก่งละ พี่กลับก่อนนะ จำไว้ เพี้ยนไม่กลัว กลัวปกติ",
+    "mentorLeavesAtMs": 2000,
+    "knockAtMs": 3500,
+    "speechMs": 2600,
+    "messageGapMs": 1500,
+    "mimicLine": "พี่เอง ลืมของไว้ในป้อม เปิดให้หน่อยสิ",
+    "mimicReplies": [
+      "ไม่ได้ไปไหนเลย พี่ยืนอยู่ตรงนี้ตลอด",
+      "พี่อยู่ในป้อมนี้ไง เปิดสิ พี่จะได้เข้าไปอยู่"
+    ],
+    "mimicInspectLine": "ดูสิ หน้าพี่เอง หน้าพี่เอง",
+    "messages": [
+      "ถึงปากซอยแล้วนะ ข้าวต้มยังไม่ปิด โชคดีมาก",
+      "ข้าวต้มมาแล้ว ถ้ามีคนหน้าเหมือนพี่กลับไปที่ป้อม อย่าเปิดนะ"
+    ],
+    "physicalZones": {
+      "eyes": {
+        "state": "ANOMALY",
+        "ruleId": "anom_dead_eyes"
+      },
+      "teeth": {
+        "state": "ANOMALY",
+        "ruleId": "anom_uniform_teeth"
+      }
+    },
+    "doorShakeMs": 500,
+    "resetBlackMs": 2600,
+    "bangAtMs": 900,
+    "blackAtMs": 1300,
+    "nightOneAtMs": 2800
+  }
+}

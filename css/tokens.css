@@ -1,0 +1,26 @@
+/* Paper stock: kraft evidence folder, masking tape, photocopied notes under a sick fluorescent tube. */
+:root {
+  --night-0: #0b1222;
+  --night-1: #16243d;
+  --night-2: #2b3c55;
+  --ink: #1b2136;
+  --cream: #f4ecd8;
+  --paper: #fff9ea;
+  --kraft: #c79a68;
+  --kraft-dark: #8a603b;
+  --desk: #6d4a35;
+  --desk-dark: #4d3326;
+  --tape: #d8be83;
+  --neon: #dcebc8;
+  --green: #2f6b55;
+  --green-dark: #1c4336;
+  --red: #a5372f;
+  --red-dark: #6b1f1e;
+  --gold: #e2b04a;
+
+  --font: "Noto Sans Thai", "Leelawadee UI", Thonburi, sans-serif;
+  --line: 1.55;
+  --tap: 44px;
+  --gap: 8px;
+  --cast: 2px 3px 0 rgb(11 18 34 / .28), 5px 7px 0 rgb(11 18 34 / .12);
+}
