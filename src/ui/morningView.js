@@ -40,7 +40,7 @@ export function morningScreen({ state, data, dispatch, toTitle }) {
     bigButton(m.ending ? 'ดูผล' : 'คืนถัดไป', () => dispatch({ type: ACTION.NEXT_NIGHT })), choice('กลับหน้าแรก', toTitle));
 }
 
-export function endingScreen({ state, data, toTitle }) {
+export function endingScreen({ state, data, toTitle, openSheet }) {
   const { ending } = state;
   const bad = ending === ENDING.FIRED || ending === ENDING.COLLAPSE;
   const best = endlessLevel(state.bestEndlessNight, data.nightConfig);
@@ -58,20 +58,26 @@ export function endingScreen({ state, data, toTitle }) {
       people.length > 0 && h('details', { class: 'story-more' }, h('summary', {}, 'ความจริงของหอนี้'), loreLines(state, story, data.roommates).map((line) => h('p', {}, line))),
       people.length > 0 && h('details', { class: 'story-more' }, h('summary', {}, 'หลังจากนั้นของแต่ละคน'), people.map((p) =>
         h('p', {}, h('strong', {}, [p.room, p.name].filter(Boolean).join(' · ')), h('br'), p.secret, h('br'), p.epilogue)))),
-    h('div', { class: 'title-menu' }, bigButton('กลับหน้าแรก', toTitle)));
+    h('div', { class: 'title-menu' },
+      bigButton('กลับหน้าแรก', toTitle),
+      choice('เลี้ยงกาแฟผู้พัฒนา (QR)', () => openSheet('support'))));
 }
 
-export function titleScreen({ state, data, dispatch, start, toggleMute, motionButton }) {
+export function titleScreen({ state, data, dispatch, start, toggleMute, motionButton, openSheet }) {
   const best = endlessLevel(state.bestEndlessNight, data.nightConfig);
   const canContinue = Boolean(state.resumePhase);
   const fresh = canContinue ? choice : bigButton;
   return h('div', { class: 'title-screen' },
     h('div', { class: 'title-art' }, renderDormFacade({ watcher: '302' })),
-    h('div', { class: 'title-card' }, h('h1', {}, 'หน้าคุ้นนะ แต่...'), h('p', {}, 'เทปกะดึก หน้าป้อมยาม')),
+    h('div', { class: 'title-card' },
+      h('h1', {}, 'หน้าคุ้นนะ แต่...'),
+      h('p', { class: 'title-en' }, 'Almost Familiar · เทปกะดึก หน้าป้อมยาม'),
+      h('p', { class: 'title-credit' }, 'โดย Bothklon · เล่นฟรี')),
     h('div', { class: 'title-menu' },
       canContinue && bigButton(`เล่นต่อ ${nightLabel(state, data)}`, () => dispatch({ type: ACTION.CONTINUE })),
       fresh('เริ่มเกมใหม่ (คืน 0)', () => start(ACTION.START_NEW_GAME)),
       state.tutorialDone && choice('เริ่มคืน 1', () => start(ACTION.START_NIGHT_ONE)),
       state.campaignCleared && choice(best ? `Endless Mode (สถิติ #${best})` : 'Endless Mode', () => start(ACTION.START_ENDLESS)),
-      choice(state.muted ? 'เสียง: ปิดอยู่' : 'เสียง: เปิดอยู่', toggleMute), motionButton()));
+      choice(state.muted ? 'เสียง: ปิดอยู่' : 'เสียง: เปิดอยู่', toggleMute), motionButton(),
+      choice('เลี้ยงกาแฟผู้พัฒนา (QR)', () => openSheet('support'))));
 }
