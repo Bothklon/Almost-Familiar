@@ -6,7 +6,7 @@ import { renderInspectZoomSVG } from './svgRig.js';
 
 const ZONE_LABEL = { eyes: 'ตา', teeth: 'ฟัน', hands: 'มือ', ears_neck: 'หู-คอ' };
 
-export function inspectSheet({ state, ui, dispatch }) {
+export function inspectSheet({ state, ui, dispatch, safePlay }) {
   const v = currentVisitor(state);
   if (!v) return null;
   const { lens } = ui;
@@ -21,7 +21,8 @@ export function inspectSheet({ state, ui, dispatch }) {
   h('p', { class: 'lens-line', 'aria-live': 'polite' }, lens?.ready ? lens.line
     : left === 0 ? 'ความเกรงใจหมดแล้ว ตรวจคนจริงเพิ่มจะโดนใบเตือน' : 'จุดใหม่ใช้ 1 แต้ม ดูจุดเดิมซ้ำไม่เสียแต้ม'),
   h('div', { class: 'zones' }, INSPECT_ZONES.map((zone) => h('button', {
-    class: `tool-btn${lens?.zone === zone ? ' is-active' : ''}`, type: 'button', 'data-zone': zone,
-    disabled: Boolean(lens && !lens.ready), onclick: () => dispatch({ type: ACTION.INSPECT_ZONE, zone })
+    class: `tool-btn${lens?.zone === zone ? ' is-active' : ''}`, type: 'button', 'data-zone': zone, 'data-sfx': 'custom',
+    disabled: Boolean(lens && !lens.ready),
+    onclick: () => { safePlay?.('inspectClick', 'uiClick'); dispatch({ type: ACTION.INSPECT_ZONE, zone }); }
   }, ZONE_LABEL[zone], h('small', {}, v.physicalZones[zone].inspected ? 'ดูแล้ว' : '1 แต้ม')))));
 }

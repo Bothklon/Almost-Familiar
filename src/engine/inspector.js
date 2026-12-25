@@ -14,7 +14,7 @@ export function compareDocuments(visitor, state, roster) {
   const resident = personById(roster, visitor.residentRefId);
   const issues = [];
   const check = (doc, field, same) => { if (!same) issues.push({ doc, field }); };
-  const registry = state.rooms[visitor.claimedRoom].registryStatus;
+  const registry = state.rooms[visitor.claimedRoom]?.registryStatus ?? 'UNKNOWN';
   if (registry !== 'SAFE') issues.push({ doc: 'registry', field: registry });
   else if (hasMovedOut(resident)) issues.push({ doc: 'registry', field: 'MOVED_OUT' });
   check('idCard', 'photo', JSON.stringify(idCard.photoLayers) === JSON.stringify(visitor.svgLayers));

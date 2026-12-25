@@ -537,4 +537,198 @@ export function renderIcon(name) {
   return add(svg, g);
 }
 
+/**
+ * Monochrome halftone print-style SVG illustrations for the Morning News / Dorm Board tab.
+ * kind: 'breach' | 'denied' | 'clean' | 'roommate' | 'note10'
+ * options: { room?: string, caption?: string }
+ */
+export function renderNewsprintIllo(kind = 'clean', options = {}) {
+  const alias = { torn_ledger: 'note10', roommate_breach: 'roommate', silenced: 'breach' };
+  const mapped = alias[kind] || kind;
+  const k = ['breach', 'denied', 'clean', 'roommate', 'note10'].includes(mapped) ? mapped : 'clean';
+  const room = String(options.room || '204');
+  const svg = el('svg', { viewBox: '0 0 320 180', class: `news-svg news-svg-${k}`, 'aria-hidden': 'true' });
+  const defs = el('defs');
+  const htId = `news-ht-${k}`;
+  const lnId = `news-ln-${k}`;
+  const ht = el('pattern', { id: htId, width: 6, height: 6, patternUnits: 'userSpaceOnUse' });
+  add(ht, el('circle', { cx: 2, cy: 2, r: 1.1, fill: INK, opacity: 0.24 }));
+  const ln = el('pattern', { id: lnId, width: 4, height: 4, patternUnits: 'userSpaceOnUse', patternTransform: k === 'clean' ? 'rotate(-24)' : 'rotate(28)' });
+  add(ln, el('line', { x1: 0, y1: 0, x2: 0, y2: 4, stroke: INK, 'stroke-width': 1, opacity: k === 'clean' ? 0.16 : 0.22 }));
+  add(defs, ht, ln);
+  add(svg, defs);
+
+  const captionBar = (label) => add(svg,
+    el('rect', { x: 0, y: 159, width: 320, height: 21, fill: '#DCD6C8', stroke: INK, 'stroke-width': 1.5 }),
+    text(10, 173, label, 10.5, INK)
+  );
+
+  if (k === 'breach') {
+    add(svg, el('rect', { width: 320, height: 180, fill: '#CFC8B8' }), el('rect', { width: 320, height: 122, fill: `url(#${htId})` }));
+    add(svg, fill('M0 124H320V180H0Z', '#BFB7A5', { stroke: INK, 'stroke-width': 2 }));
+    add(svg, fill('M98 18H222V124H98Z', '#23293C', { stroke: INK, 'stroke-width': 2.5 }));
+    add(svg, fill('M107 26H213V124H107Z', '#D9D2C2', { stroke: INK, 'stroke-width': 2 }));
+    add(svg, el('rect', { x: 114, y: 33, width: 92, height: 49, fill: `url(#${lnId})`, stroke: INK, 'stroke-width': 1.5 }));
+    add(svg, el('rect', { x: 139, y: 44, width: 42, height: 22, fill: INK }), text(160, 60, room, 14, '#E3DDD0', { 'text-anchor': 'middle', 'font-family': 'monospace' }));
+    add(svg, el('circle', { cx: 195, cy: 94, r: 4.5, fill: INK }));
+    add(svg, fill('M94 124H226L242 137H78Z', INK, { opacity: 0.86 }));
+    const shoes = el('g', { transform: 'translate(132,126)' });
+    add(shoes,
+      fill('M3 20C3 7 10 2 15 2C20 2 24 7 24 20L23 28H4Z', INK),
+      line('M7 10H20M8 15H19', '#E3DDD0', 1.8),
+      fill('M32 20C32 7 39 2 44 2C49 2 53 7 53 20L52 28H33Z', INK),
+      line('M36 10H49M37 15H48', '#E3DDD0', 1.8)
+    );
+    const meter = el('g', { transform: 'translate(246,16)' });
+    add(meter,
+      el('rect', { width: 60, height: 58, fill: '#E3DDD0', stroke: INK, 'stroke-width': 2 }),
+      el('circle', { cx: 30, cy: 26, r: 16, fill: 'none', stroke: INK, 'stroke-width': 2 }),
+      line('M30 26L41 18', '#A5372F', 2.4),
+      el('circle', { cx: 30, cy: 26, r: 2.5, fill: INK }),
+      text(30, 52, 'มิเตอร์หมุน', 9.5, INK, { 'text-anchor': 'middle' })
+    );
+    add(svg, shoes, meter);
+    captionBar(options.caption || `ภาพถ่ายหน้าห้อง ${room} · 05:40 น.`);
+  } else if (k === 'denied') {
+    add(svg, el('rect', { width: 320, height: 180, fill: '#CFC8B8' }), el('rect', { width: 320, height: 126, fill: `url(#${htId})` }));
+    add(svg, fill('M0 132H320V180H0Z', '#BDB5A3', { stroke: INK, 'stroke-width': 2 }));
+    add(svg, fill('M62 18H94L88 26H68V132H62Z', INK), fill('M72 26L128 132H24Z', '#E8E2D3', { opacity: 0.55 }));
+    add(svg, el('rect', { x: 118, y: 106, width: 126, height: 10, fill: INK }), line('M126 116V134M236 116V134', INK, 4));
+    add(svg, el('circle', { cx: 176, cy: 74, r: 13, fill: INK }), fill('M158 106C158 88 194 88 194 106Z', INK));
+    add(svg, fill('M206 94H224L222 106H208Z', '#E3DDD0', { stroke: INK, 'stroke-width': 2 }));
+    const stamp = el('g', { transform: 'rotate(4 273 36)' });
+    add(stamp, el('rect', { x: 242, y: 22, width: 62, height: 28, fill: '#E3DDD0', stroke: '#A5372F', 'stroke-width': 2.2 }), text(273, 40, 'ร้องเรียน', 12, '#A5372F', { 'text-anchor': 'middle' }));
+    add(svg, stamp);
+    captionBar(options.caption || 'ป้ายรถเมล์หน้าซอย · 05:15 น.');
+  } else if (k === 'roommate') {
+    add(svg, el('rect', { width: 320, height: 180, fill: '#CFC8B8' }), el('rect', { width: 320, height: 159, fill: `url(#${htId})` }));
+    // Window frame & glowing curtain backdrop
+    add(svg, el('rect', { x: 70, y: 20, width: 180, height: 118, fill: '#23293C', stroke: INK, 'stroke-width': 2.5 }));
+    add(svg, el('rect', { x: 80, y: 28, width: 160, height: 102, fill: '#E6E0D0', stroke: INK, 'stroke-width': 2 }));
+    add(svg, el('rect', { x: 80, y: 28, width: 160, height: 102, fill: `url(#${lnId})` }));
+    // Left roommate (normal posture) vs Right roommate (unnaturally tall & still)
+    add(svg, el('circle', { cx: 126, cy: 76, r: 12, fill: INK, opacity: 0.78 }), fill('M108 130V104Q110 91 126 91Q142 91 144 104V130Z', INK, { opacity: 0.78 }));
+    add(svg, el('circle', { cx: 192, cy: 54, r: 12.5, fill: INK }), fill('M176 130V80Q178 68 192 68Q206 68 208 80V130Z', INK));
+    // Parted curtains + mullion + sill
+    add(svg, fill('M80 28H106L96 130H80ZM240 28H214L224 130H240Z', '#5A6270', { opacity: 0.85 }));
+    add(svg, line('M160 28V130', INK, 3.5), el('rect', { x: 60, y: 136, width: 200, height: 10, fill: '#BEB6A4', stroke: INK, 'stroke-width': 2 }));
+    // Room badge
+    add(svg, el('rect', { x: 258, y: 20, width: 48, height: 24, fill: INK }), text(282, 36, room, 13, '#E3DDD0', { 'text-anchor': 'middle', 'font-family': 'monospace' }));
+    captionBar(options.caption || `หน้าต่างห้องคู่ ${room} · 05:30 น.`);
+  } else if (k === 'note10') {
+    add(svg, el('rect', { width: 320, height: 180, fill: '#C8C0AE' }), el('rect', { width: 320, height: 159, fill: `url(#${htId})` }));
+    // Torn ledger page
+    add(svg, fill('M58 18H264V136L248 144L232 134L214 146L196 135L176 146L156 134L138 145L118 135L98 146L78 134L58 144Z', '#F2ECDC', { stroke: INK, 'stroke-width': 2 }));
+    // Masking tape top-left & ruled lines
+    add(svg, fill('M46 12L94 6L96 20L48 26Z', '#D8BE83', { stroke: INK, 'stroke-width': 1.2 }));
+    for (let y = 44; y <= 122; y += 16) add(svg, line(`M74 ${y}H248`, '#9EA5B0', 1.2));
+    // Overlapping handwritten strokes + red circled "คืน 10"
+    add(svg, line('M80 56H172M80 72H214M80 88H188M80 104H228', INK, 2.4, { opacity: 0.78 }));
+    add(svg, el('ellipse', { cx: 218, cy: 52, rx: 28, ry: 13, fill: 'none', stroke: '#A5372F', 'stroke-width': 2.2 }));
+    add(svg, text(218, 56, 'คืน 10', 11.5, '#A5372F', { 'text-anchor': 'middle' }));
+    add(svg, line('M82 118H198', '#A5372F', 2, { opacity: 0.85 }));
+    captionBar(options.caption || 'สมุดหอ · หน้ากระดาษที่ฉีกหาย');
+  } else {
+    add(svg, el('rect', { width: 320, height: 180, fill: '#D4CEBF' }), el('rect', { width: 320, height: 130, fill: `url(#${lnId})` }));
+    add(svg, fill('M0 130H320V180H0Z', '#C1B9A8', { stroke: INK, 'stroke-width': 2 }));
+    add(svg, el('rect', { x: 118, y: 34, width: 84, height: 106, fill: '#E3DDD0', stroke: INK, 'stroke-width': 2.5 }));
+    add(svg, el('rect', { x: 126, y: 42, width: 68, height: 20, fill: INK }), text(160, 56, 'น้ำดื่ม 1 บาท', 11, '#E3DDD0', { 'text-anchor': 'middle' }));
+    add(svg, el('rect', { x: 134, y: 74, width: 52, height: 44, fill: '#CFC8B8', stroke: INK, 'stroke-width': 2 }), el('rect', { x: 155, y: 74, width: 10, height: 14, fill: INK }));
+    const note = el('g', { transform: 'rotate(-6 209 80)' });
+    add(note, el('rect', { x: 190, y: 66, width: 38, height: 28, fill: '#FFF9EA', stroke: INK, 'stroke-width': 1.5 }), text(209, 84, 'งดทุบ!', 9.5, INK, { 'text-anchor': 'middle' }));
+    add(svg, note);
+    captionBar(options.caption || 'หน้าหอพักเช้านี้ · ไม่มีเหตุผิดปกติ');
+  }
+  return svg;
+}
+
+/**
+ * Dedicated Paper-Cut ending artwork for each of the 5 endings.
+ * ending: 'PERFECT' | 'SURVIVED' | 'PARANOID' | 'FIRED' | 'COLLAPSE'
+ * options: { rooms?: Record<string, string> }
+ */
+export function renderEndingScene(ending, options = {}) {
+  if (ending === 'SURVIVED') {
+    return renderDormFacade({ rooms: options.rooms || {}, time: 'dawn' });
+  }
+  const svg = el('svg', { viewBox: '0 0 390 260', preserveAspectRatio: 'xMidYMid slice', class: `ending-svg ending-svg-${String(ending || 'perfect').toLowerCase()}`, 'aria-hidden': 'true' });
+
+  if (ending === 'PERFECT') {
+    // Golden morning sunlight across guard booth desk + steaming coffee + green stamped clipboard
+    add(svg, el('rect', { width: 390, height: 260, fill: '#E6C282' }));
+    add(svg, fill('M0 0H390V152H0Z', '#F2D69B'), fill('M42 0H188L128 260H0Z', '#FFF4D4', { opacity: 0.42 }), fill('M232 0H342L278 260H174Z', '#FFF4D4', { opacity: 0.28 }));
+    // Open venetian blinds at top
+    for (let i = 0; i < 4; i++) add(svg, sheet(`M0 ${i * 14}H390V${i * 14 + 10}H0Z`, i % 2 ? '#DFD4B8' : '#ECE3CB', { depth: 1 }));
+    // Wooden guard desk
+    add(svg, sheet('M0 150H390V260H0Z', '#A8784E', { depth: 3 }), fill('M0 150H390V162H0Z', '#C79A68'));
+    // Clipboard with green stamp "ปลอดภัย 8/8"
+    const clip = el('g', { transform: 'rotate(-4 148 204)' });
+    add(clip, sheet('M82 142H214V244H82Z', '#7D5436', { depth: 2 }), sheet('M92 152H204V234H92Z', CREAM, { depth: 1 }), sheet('M124 134H172V154H124Z', '#5C6B73', { depth: 1 }));
+    add(clip, line('M106 174H188M106 188H176M106 202H164', '#9A8E74', 2.4));
+    add(clip, el('rect', { x: 112, y: 192, width: 82, height: 28, fill: '#E8F0E6', stroke: '#2F6B55', 'stroke-width': 2.5, transform: 'rotate(-6 153 206)' }));
+    add(clip, text(153, 211, 'ปลอดภัย 8/8', 12, '#2F6B55', { 'text-anchor': 'middle', transform: 'rotate(-6 153 206)' }));
+    add(svg, clip);
+    // Warm steaming coffee mug on right
+    add(svg, sheet('M258 164H306V218Q306 228 294 228H270Q258 228 258 218Z', CREAM, { depth: 2 }), line('M306 176Q324 176 324 194Q324 210 306 210', CREAM, 5));
+    add(svg, line('M272 154Q268 140 274 128M288 152Q284 138 290 124', '#FFF9EA', 3, { opacity: 0.78 }));
+    return svg;
+  }
+
+  if (ending === 'PARANOID') {
+    // Darkened booth, blinds pulled tight leaving one slit with wide eyes peeking out + red warning slips
+    add(svg, el('rect', { width: 390, height: 260, fill: '#0F182B' }));
+    // Slit with anxious eyes peering through
+    add(svg, fill('M0 84H390V116H0Z', '#1C2C45'));
+    add(svg, oval(164, 100, 14, 7.5, CREAM), oval(226, 100, 14, 7.5, CREAM));
+    add(svg, oval(167, 100, 4.5, 4.5, INK), oval(229, 100, 4.5, 4.5, INK));
+    // Heavy closed blinds above and below slit
+    for (let y = 0; y < 80; y += 20) add(svg, sheet(`M0 ${y}H390V${y + 18}H0Z`, y % 40 ? '#CFC4A6' : '#C2B696', { depth: 2 }));
+    for (let y = 116; y < 176; y += 20) add(svg, sheet(`M0 ${y}H390V${y + 18}H0Z`, y % 40 ? '#C2B696' : '#CFC4A6', { depth: 2 }));
+    // Counter with stacked red warning slips
+    add(svg, sheet('M0 176H390V260H0Z', '#5A3D2C', { depth: 3 }), fill('M0 176H390V186H0Z', '#74513B'));
+    for (const [x, y, rot] of [[56, 196, -8], [132, 192, 5], [218, 198, -3]]) {
+      const slip = el('g', { transform: `rotate(${rot} ${x + 42} ${y + 22})` });
+      add(slip, sheet(`M${x} ${y}H${x + 84}V${y + 44}H${x}Z`, CREAM, { depth: 2 }), fill(`M${x} ${y}H${x + 12}V${y + 44}H${x}Z`, '#A5372F'), text(x + 48, y + 27, 'ใบเตือน', 12, '#A5372F', { 'text-anchor': 'middle' }));
+      add(svg, slip);
+    }
+    return svg;
+  }
+
+  if (ending === 'FIRED') {
+    // Pale grey dawn on empty guard desk: keys, name badge, cold mug, red-stamped termination notice
+    add(svg, el('rect', { width: 390, height: 260, fill: '#3A4656' }));
+    add(svg, fill('M0 0H390V128H0Z', '#5A6778'), line('M0 128H390', NIGHT, 3));
+    add(svg, sheet('M0 128H390V260H0Z', '#5E4332', { depth: 3 }), fill('M0 128H390V140H0Z', '#7A5944'));
+    // Pink/cream termination notice in center
+    const doc = el('g', { transform: 'rotate(-2.5 195 190)' });
+    add(doc, sheet('M116 122H274V242H116Z', '#F2E4DC', { depth: 3 }), line('M134 150H256M134 166H240M134 182H224', '#8C7B72', 2.4));
+    add(doc, el('rect', { x: 146, y: 192, width: 98, height: 32, fill: '#F7ECE6', stroke: '#A5372F', 'stroke-width': 2.8, transform: 'rotate(5 195 208)' }));
+    add(doc, text(195, 213, 'พ้นสภาพ', 15, '#A5372F', { 'text-anchor': 'middle', transform: 'rotate(5 195 208)' }));
+    add(svg, doc);
+    // Brass dorm keytag on left
+    add(svg, el('circle', { cx: 66, cy: 174, r: 11, fill: 'none', stroke: '#C9A85B', 'stroke-width': 3 }), sheet('M50 186L84 182L90 226L56 230Z', '#2F6B55', { depth: 2 }), text(70, 212, 'ยาม', 12, CREAM, { 'text-anchor': 'middle' }));
+    // Cold dark mug on right (no steam)
+    add(svg, sheet('M304 168H348V218Q348 226 338 226H314Q304 226 304 218Z', '#C7BEB0', { depth: 2 }), line('M348 180Q362 180 362 195Q362 208 348 208', '#C7BEB0', 4.5));
+    return svg;
+  }
+
+  // COLLAPSE: Pitch-dark 8-room dorm silhouette, every window eerily lit pale green with watcher silhouettes
+  add(svg, el('rect', { width: 390, height: 260, fill: '#070B16' }));
+  add(svg, sheet('M78 24H312V238H78Z', '#151E30', { depth: 3, edge: 2 }), sheet('M68 14H322V28H68Z', '#2A1D24', { depth: 2 }));
+  for (let r = 0; r < 4; r++) {
+    const y = 38 + r * 44;
+    for (let c = 0; c < 2; c++) {
+      const x = 104 + c * 106;
+      add(svg, fill(box(x, y, 76, 32), '#BFD4AE', { opacity: 0.76 }));
+      // Still silhouette behind every single window
+      add(svg, fill(`M${x + 26} ${y + 32}V${y + 20}Q${x + 28} ${y + 14} ${x + 34} ${y + 13}Q${x + 29} ${y + 4} ${x + 38} ${y + 3}Q${x + 47} ${y + 4} ${x + 42} ${y + 13}Q${x + 48} ${y + 14} ${x + 50} ${y + 20}V${y + 32}Z`, '#070B16'));
+      add(svg, line(`M${x + 38} ${y}V${y + 32}`, '#151E30', 2.4));
+    }
+  }
+  // Dark empty booth + crooked open front gate
+  add(svg, sheet('M148 214H242V252H148Z', '#222836', { depth: 2 }), fill(box(162, 222, 66, 20), '#080C16'));
+  add(svg, line('M0 242H132M258 242H390', '#2E3A4A', 4));
+  return svg;
+}
+
 export { shade };

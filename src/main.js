@@ -3,7 +3,7 @@ import { ACTION, EVENT, GASLIGHT, PHASE, REACTION } from './core/constants.js';
 import { assembleData } from './core/content.js';
 import { validateData } from './core/state.js';
 import { createStorage } from './core/storage.js';
-import { createGameMachine, visibleWarnings } from './engine/gameMachine.js';
+import { createGameMachine, currentVisitor, visibleWarnings } from './engine/gameMachine.js';
 import { residentsOf } from './engine/dormSim.js';
 import { validateStory } from './engine/story.js';
 import { validateRoommates } from './engine/roommate.js';
@@ -12,7 +12,8 @@ import { createBoothView } from './ui/boothView.js';
 import { bulletinSheet, createDeskView, lineSheet, registrySheet } from './ui/deskView.js';
 import { bigButton, choice, h, iconButton, nightLabel, sheet } from './ui/dom.js';
 import { inspectSheet } from './ui/inspectModal.js';
-import { briefingScreen, endingScreen, morningScreen, titleScreen } from './ui/morningView.js';
+import { ALL_ENDINGS, briefingScreen, ENDING_TITLE, endingScreen, morningScreen, titleScreen } from './ui/morningView.js';
+import { endlessLevel } from './engine/endless.js';
 import { loadTapeMeta, playTapeOutro, recordTapeEnding } from './ui/tapeLoop.js';
 import { renderJumpscare } from './ui/monsters.js';
 import { createSpotlight } from './ui/spotlight.js';
@@ -22,6 +23,7 @@ import { WALK_IN_MS } from './ui/walker.js';
 const TICK_MS = 100;
 const MOTION_KEY = 'almost-familiar:motion';
 const NEXT_MS = 1500;
+const TAP_GUARD_MS = 300;
 // ตัวไม่ปลอม: เดินมาได้ครึ่งทาง > ชะงัก เสียงดับ > พุ่งใส่จอ > จอดำ
 const RUSH = { stopMs: 950, leapMs: 1400, blackMs: 2900, endMs: 3700 };
 const NEXT_AFTER_REACTION_MS = 2800;
@@ -33,10 +35,13 @@ async function loadData() {
     if (!res.ok) throw new Error(`โหลด data/${name}.json ไม่ได้ (${res.status})`);
     return res.json();
   };
-  const [roster, anomalies, nightConfig, night0, story, starLines, roommates, heroArt] = await Promise.all(
-    ['roster_th', 'anomalies', 'night_config', 'night0_script_th', 'story_th', 'star_lines_th', 'roommates_th', 'hero_art'].map(file)
-  );
-  return assembleData({ roster, anomalies, nightConfig, night0, story, starLines, roommates, heroArt });
+  const optional = (name) => file(name).catch(() => null);
+  const [roster, anomalies, nightConfig, night0, story, starLines, roommates, heroArt, morningFeed, tapeEndless] = await Promise.all([
+    ...['roster_th', 'anomalies', 'night_config', 'night0_script_th', 'story_th', 'star_lines_th', 'roommates_th', 'hero_art'].map(file),
+    optional('morning_feed_th'),
+    optional('tape_endless_th')
+  ]);
+  return assembleData({ roster, anomalies, nightConfig, night0, story, starLines, roommates, heroArt, morningFeed, tapeEndless });
 }
 
 function browserStorage() {
@@ -58,13 +63,31 @@ function startGame(data) {
   });
   const ui = {
     ...visitorUi(), sheet: null, floor: 1, blinds: 0, typing: null, held: new Set(), confirm: null, toast: null,
-    titleOpened: false, titleClean: false, tapeInserting: false, tapeMeta: loadTapeMeta(browserStorage())
+    titleOpened: false, titleClean: false, tapeInserting: false, tapeMeta: loadTapeMeta(browserStorage()),
+    morningTab: 'summary', morningSeenTabs: new Set(['summary']),
+    briefingTab: 'brief', briefingSeenTabs: new Set(['brief'])
   };
   let pointer = null;
   let saveWarned = false;
   let scare = null;
   let stopOutro = null;
   let arrive = null; // จบท่าเดินเข้า แล้วทักทาย
+  let decisionGuardUntil = 0;
+
+  function safePlay(name, fallback = null, delayMs = 0) {
+    if (audio.play(name, delayMs)) return true;
+    return fallback ? audio.play(fallback, delayMs) : false;
+  }
+  function setMood(mood) {
+    audio.setMood?.(mood);
+  }
+  function syncMood(phase = state.phase) {
+    if (phase === PHASE.TITLE) setMood('title');
+    else if (phase === PHASE.MORNING_REPORT) setMood('morning');
+    else if (phase === PHASE.INSPECT_ZOOM) setMood('inspect');
+    else if (phase === PHASE.QUEUE_ACTIVE) setMood(currentVisitor(state)?.isGuardDouble ? 'final' : 'shift');
+    else if (phase === PHASE.NIGHT_BRIEFING) setMood('shift');
+  }
 
   // ---------- เวลา: แยกกลุ่มเพื่อยกเลิกได้เมื่อเปลี่ยนฉาก ----------
   const timers = { visitor: new Set(), flow: new Set(), line: new Set(), ambient: new Set() };
@@ -104,7 +127,7 @@ function startGame(data) {
     scare?.remove();
     stopOutro?.();
     stopOutro = null;
-    for (const name of ['fx-cutoff', 'fx-glitch', 'fx-shake', 'fx-black', 'fx-rush', 'lamp-flicker']) fx(name, false);
+    for (const name of ['fx-cutoff', 'fx-glitch', 'fx-shake', 'fx-black', 'fx-rush', 'fx-paper-break', 'fx-paper-lag', 'fx-paper-no-shadow', 'fx-paper-shadow-flip', 'lamp-flicker']) fx(name, false);
     audio.restore();
   }
 
@@ -151,6 +174,15 @@ function startGame(data) {
     const on = {
       [EVENT.PHASE_CHANGED]: ({ phase }) => {
         if (phase === PHASE.INSPECT_ZOOM) ui.lens = null;
+        if (phase === PHASE.QUEUE_ACTIVE) decisionGuardUntil = performance.now() + TAP_GUARD_MS;
+        if (phase === PHASE.MORNING_REPORT) {
+          ui.morningTab = 'summary';
+          ui.morningSeenTabs = new Set(['summary']);
+        }
+        if (phase === PHASE.NIGHT_BRIEFING) {
+          ui.briefingTab = 'brief';
+          ui.briefingSeenTabs = new Set(['brief']);
+        }
         if ([PHASE.NIGHT_BRIEFING, PHASE.MORNING_REPORT, PHASE.ENDING, PHASE.TITLE].includes(phase)) resetScene();
         if (phase === PHASE.ENDING) {
           ui.tapeMeta = recordTapeEnding(browserStorage(), state.ending);
@@ -159,13 +191,30 @@ function startGame(data) {
             onDone: () => { stopOutro = null; }
           });
         }
+        syncMood(phase);
       },
       [EVENT.VISITOR_ENTERED]: ({ greeting }) => {
         clearTimers('visitor', 'flow');
         Object.assign(ui, visitorUi(), { sheet: null, blinds: 0 });
-        arrive = () => Object.assign(ui, { walking: false, bubble: greeting });
+        arrive = () => {
+          decisionGuardUntil = performance.now() + TAP_GUARD_MS;
+          Object.assign(ui, { walking: false, bubble: greeting });
+        };
         ui.walking = true;
         later('visitor', WALK_IN_MS, arrive);
+        for (const name of ['fx-paper-no-shadow', 'fx-paper-shadow-flip']) fx(name, false);
+        if (!state.tutorial) {
+          const visitor = currentVisitor(state);
+          const silentApproach = Boolean(visitor?.isMimic && state.night >= 6 && Math.random() < 0.35);
+          if (!silentApproach) {
+            later('visitor', 120, () => { safePlay('footstepsWalk', 'footsteps'); });
+            later('visitor', Math.max(220, WALK_IN_MS - 200), () => { safePlay('knockGlass'); });
+          }
+          if (visitor?.isMimic && state.night >= 5 && Math.random() < 0.22) {
+            fx(Math.random() < 0.5 ? 'fx-paper-no-shadow' : 'fx-paper-shadow-flip', true);
+          }
+        }
+        syncMood(PHASE.QUEUE_ACTIVE);
       },
       [EVENT.DIALOGUE_REPLY]: ({ text, delayMs }) => {
         Object.assign(ui, { bubble: '...', waiting: true });
@@ -176,9 +225,11 @@ function startGame(data) {
       },
       [EVENT.INSPECT_RESULT]: ({ zone, zoneData, line, delayMs, fullscreen }) => {
         ui.lens = { zone, zoneData, line, fullscreen, ready: delayMs === 0 };
+        if (delayMs === 0 && zoneData?.state === 'ANOMALY') { fxOnce('fx-paper-break', 260); fxOnce('fx-paper-lag', 340); }
         if (delayMs) {
           later('visitor', delayMs, () => {
             if (ui.lens?.zone === zone) ui.lens.ready = true;
+            if (zoneData?.state === 'ANOMALY') { fxOnce('fx-paper-break', 260); fxOnce('fx-paper-lag', 340); }
             ui.bubble = line;
           });
         }
@@ -209,8 +260,8 @@ function startGame(data) {
       [EVENT.AUDIO_RESTORE]: ({ fadeMs }) => { audio.restore(fadeMs); fx('fx-cutoff', false); },
       [EVENT.UNCANNY_DELAY]: ({ stareAtCursor }) => { if (stareAtCursor) ui.gaze = booth.gazeAt(pointer); },
       [EVENT.COUNTER_REACTION]: ({ kind, text }) => {
-        if (kind === REACTION.DROP_SMILE) { ui.mood = 'drop'; fxOnce('fx-glitch', 900); }
-        if (kind === REACTION.TALK_BACK_CREEPY) { ui.bubble = text; talkBackInLens(text); }
+        if (kind === REACTION.DROP_SMILE) { ui.mood = 'drop'; fxOnce('fx-glitch', 900); fxOnce('fx-paper-break', 260); fxOnce('fx-paper-lag', 340); }
+        if (kind === REACTION.TALK_BACK_CREEPY) { ui.bubble = text; talkBackInLens(text); fxOnce('fx-paper-break', 260); fxOnce('fx-paper-lag', 340); }
         if (kind === REACTION.BLIND_GLASS_BANG) { ui.bubble = null; fxOnce('fx-shake', 500); }
       },
       [EVENT.UI_GASLIGHTING]: ({ kind, room, ms }) => {
@@ -250,6 +301,9 @@ function startGame(data) {
   }
 
   function dispatch(action) {
+    if ((action?.type === ACTION.ADMIT || action?.type === ACTION.DENY) && performance.now() < decisionGuardUntil) {
+      return false;
+    }
     const { state: next, events } = machine.reduce(state, action);
     state = next;
     handleEvents(events);
@@ -348,6 +402,48 @@ function startGame(data) {
     toast(msg);
     render();
   }
+  function setMorningTab(tab, newsKind = 'clean') {
+    const firstVisit = !ui.morningSeenTabs.has(tab);
+    ui.morningTab = tab;
+    ui.morningSeenTabs.add(tab);
+    safePlay('tabRustle', 'paperFlip');
+    if (firstVisit && tab === 'news' && newsKind === 'breach') safePlay('newsDread', null, 90);
+    if (firstVisit && tab === 'chat' && (state.morning?.messages?.length ?? 0) > 0) safePlay('linePing', null, 80);
+    render();
+    screenNode?.querySelector('.m-body')?.scrollTo({ top: 0 });
+  }
+  function setBriefingTab(tab) {
+    const firstVisit = !ui.briefingSeenTabs.has(tab);
+    ui.briefingTab = tab;
+    ui.briefingSeenTabs.add(tab);
+    safePlay('tabRustle', 'paperFlip');
+    if (firstVisit && tab === 'chat' && state.chat.length > 0) safePlay('linePing', null, 80);
+    render();
+    screenNode?.querySelector('.m-body')?.scrollTo({ top: 0 });
+  }
+  async function copyShare(text) {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast('คัดลอกสรุปกะแล้ว');
+        return;
+      }
+    } catch { /* fallback ด้านล่าง */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      showToast(ok ? 'คัดลอกสรุปกะแล้ว' : 'คัดลอกไม่สำเร็จ');
+    } catch {
+      showToast('คัดลอกไม่สำเร็จ');
+    }
+  }
   function playTransition(fn) {
     audio.play('vhsTapeClick');
     if (!motionEnabled()) { fn(); return; }
@@ -378,7 +474,10 @@ function startGame(data) {
   }
 
   // ---------- โครงหน้าจอ ----------
-  const ctx = { data, machine, dispatch, openSheet, close: closeSheet, showFloor, start, toTitle, toggleMute, motionButton, playTransition, showToast, openTitleTape, toggleTitleClean };
+  const ctx = {
+    data, machine, dispatch, openSheet, close: closeSheet, showFloor, start, toTitle, toggleMute, motionButton,
+    playTransition, showToast, openTitleTape, toggleTitleClean, setMorningTab, setBriefingTab, copyShare, safePlay
+  };
   const booth = createBoothView(data);
   // แตะฉากเพื่อข้ามท่าเดิน
   booth.node.addEventListener('click', () => {
@@ -426,6 +525,24 @@ function startGame(data) {
       h('p', { class: 'support-text' }, 'เล่นบนมือถือ: บันทึกรูป QR หรือกดค้างที่รูป แล้วเปิดแอปธนาคารสแกนจากอัลบั้ม'),
       h('a', { class: 'btn-open support-save', href: './donate-qr.jpg', download: 'bothklon-promptpay-qr.jpg' }, 'บันทึกรูป QR'),
       h('p', { class: 'support-text support-note' }, 'นี่คือการโอนเงินจริงและสมัครใจ ไม่มีผลกับเกม เช็กชื่อผู้รับในแอปธนาคารก่อนโอนทุกครั้ง')),
+    archive: () => {
+      const seen = new Set(Array.isArray(state.endingsSeen) ? state.endingsSeen : []);
+      const best = endlessLevel(state.bestEndlessNight, data.nightConfig);
+      const runNo = String(Math.max(1, Number(ui.tapeMeta?.runNumber) || 1)).padStart(2, '0');
+      return sheet({ title: `แฟ้มฉากจบ (${seen.size}/${ALL_ENDINGS.length})`, onClose: closeSheet, cls: 'on-top' },
+        h('p', { class: 'support-text' }, `ม้วนเทปปัจจุบัน #${runNo} · สถิติ Endless สูงสุด: ${best ? `คืน #${best}` : 'ยังไม่มี'}`),
+        h('ul', { class: 'archive-list' }, ALL_ENDINGS.map((id) => {
+          const unlocked = seen.has(id);
+          return h('li', { class: `archive-row${unlocked ? ' is-unlocked' : ' is-locked'}` },
+            unlocked
+              ? h('span', {}, `✓ ${ENDING_TITLE[id]}`)
+              : h('button', {
+                  class: 'archive-locked-btn', type: 'button', 'data-sfx': 'custom',
+                  onclick: () => { safePlay('lockedClick', 'uiClick'); showToast('ยังไม่ปลดล็อกฉากจบนี้'); }
+                }, '🔒 ฉากจบที่ยังไม่เคยเจอ (???)'));
+        })),
+        choice('ปิด', closeSheet));
+    },
     confirm: () => sheet({ title: 'เริ่มใหม่ทับเซฟเดิม?', onClose: closeSheet, cls: 'on-top' },
       h('p', {}, `เซฟ${nightLabel(state, data)}จะหายไป สถิติและโหมดที่ปลดล็อกแล้วยังอยู่`),
       bigButton('เริ่มใหม่', () => ui.confirm?.(), { style: 'width:100%;margin-bottom:14px' }), choice('ยกเลิก', closeSheet))

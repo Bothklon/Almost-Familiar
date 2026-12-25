@@ -77,6 +77,28 @@
 @keyframes headslip { 0% { transform: translateX(3px); } 30% { transform: translateX(-4px); } 60% { transform: translateX(1px); } }
 @keyframes strips { 0% { transform: translate(8px, -90px); } 30% { transform: translate(-10px, 10px); } 60% { transform: translate(6px, 96px); } }
 
+/* Paper-Break Horror Effects (Micro-Uncanny cutout physics breaks; toggle on .app or .booth) */
+.fx-paper-no-shadow .rig-ghost { opacity: 0 !important; }
+.fx-paper-no-shadow .rig-root { filter: brightness(1.07) contrast(.96); }
+.fx-paper-shadow-flip .rig-ghost { transform: translate(-52px, -12px) !important; opacity: .66 !important; }
+.fx-paper-lag .rig-head { animation: pb-head-jolt .95s steps(1) both; }
+.fx-paper-lag .rig-ghost { animation: slip .95s steps(1) both; }
+.fx-paper-lag :is(.rig-eye, .rig-mouth) { animation: pb-face-lag .95s steps(1) both; transform-origin: 50% 50%; }
+.app.fx-paper-lag .booth-footage,
+.booth.fx-paper-lag .booth-footage { --cctv-gain: .18; }
+@keyframes pb-head-jolt {
+  0%, 100% { transform: none; }
+  14%, 36% { transform: translateX(-14px); }
+  40%, 62% { transform: translateX(9px); }
+  66%, 84% { transform: translateX(-5px); }
+}
+@keyframes pb-face-lag {
+  0%, 100% { transform: none; }
+  20%, 42% { transform: translate(18px, 4px); }
+  46%, 68% { transform: translate(-15px, 9px) rotate(2.4deg); }
+  72%, 88% { transform: translate(6px, -2px); }
+}
+
 .app.fx-shake .booth { animation: shake .5s linear; }
 .btn-open.is-locked { animation: shake .5s linear; }
 @keyframes shake { 15%, 55% { transform: translateX(-6px); } 35%, 75% { transform: translateX(6px); } 90% { transform: translateX(-2px); } }

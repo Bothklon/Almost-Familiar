@@ -1,7 +1,8 @@
 // เสียงสังเคราะห์ทั้งหมดด้วย Web Audio API ไม่มีไฟล์เสียง
-// โทนเสียง: บรรยากาศกะดึกนุ่มเบา (dynamic headroom สูง) เพื่อดันจังหวะจั๊มสแกร์ให้สะดุ้งเต็มแรง
+// โทนเสียง: บรรยากาศกะดึกนุ่มเบา (dynamic headroom สูง) + โหมดอารมณ์ไดนามิก และจูนย่าน 150–240Hz ให้ชัดบนลำโพงมือถือ
 const AMBIENT_LEVEL = 0.095;
 const MASTER_LEVEL = 0.85;
+const MOODS = new Set(['shift', 'title', 'inspect', 'morning', 'final']);
 
 /** pink noise วนซ้ำ (สูตร Paul Kellet) */
 function pinkBuffer(ctx, seconds = 3) {
@@ -23,15 +24,99 @@ export function createSynthAudio({ muted = false } = {}) {
   let ctx = null;
   let master = null;
   let ambient = null;
+  let humGain = null;
+  let fanGain = null;
+  let fanTone = null;
+  let droneBus = null;
+  let moodTimer = null;
+  let motifStep = 0;
   let noise = null;
   let isMuted = muted;
   let isCut = false;
+  let currentMood = 'shift';
 
   function ramp(param, value, seconds) {
+    if (!ctx || !param) return;
     const now = ctx.currentTime;
     param.cancelScheduledValues(now);
     param.setValueAtTime(param.value, now);
     param.linearRampToValueAtTime(value, now + Math.max(0.005, seconds));
+  }
+
+  function clearMoodTimer() {
+    if (moodTimer !== null) {
+      clearTimeout(moodTimer);
+      moodTimer = null;
+    }
+  }
+
+  function playMoodTone(at, { from, to = from, type = 'sine', peak = 0.1, attack = 0.012, decay = 1.4 }) {
+    if (!ctx || !master || isMuted || isCut) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, at);
+    osc.frequency.exponentialRampToValueAtTime(to, at + attack + decay);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(peak, at + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay);
+    osc.connect(gain).connect(master);
+    osc.start(at);
+    osc.stop(at + attack + decay + 0.05);
+  }
+
+  function scheduleMoodPulse() {
+    clearMoodTimer();
+    if (!ctx || isCut) return;
+
+    if (currentMood === 'title') {
+      // โน้ตเปียโน/กล่องดนตรีเหงาๆ โทน D minor แกว่งนิดๆ เหมือนเทปเก่า (ไม่รบกวนหู)
+      const notes = [293.66, 440.0, 349.23, 329.63, 276.4]; // D4, A4, F4, E4, C#4 เพี้ยนเล็กน้อย
+      const tick = () => {
+        if (!ctx || currentMood !== 'title') return;
+        if (ctx.state === 'running' && !isCut && !isMuted) {
+          const at = ctx.currentTime + 0.02;
+          const freq = notes[motifStep % notes.length];
+          motifStep += 1;
+          playMoodTone(at, { from: freq, to: freq * 0.996, type: 'sine', peak: 0.048, attack: 0.015, decay: 1.9 });
+          playMoodTone(at, { from: freq * 2, to: freq * 1.992, type: 'sine', peak: 0.012, attack: 0.01, decay: 0.75 });
+        }
+        moodTimer = setTimeout(tick, 4400 + Math.floor(Math.random() * 1800));
+      };
+      moodTimer = setTimeout(tick, 1400);
+    } else if (currentMood === 'inspect') {
+      // ชีพจรต่ำเบาๆ กดดันตอนส่องขอตรวจ (ไม่เฉลยว่าเป็นตัวปลอมหรือคนจริง)
+      const beat = () => {
+        if (!ctx || currentMood !== 'inspect') return;
+        if (ctx.state === 'running' && !isCut && !isMuted) {
+          const at = ctx.currentTime + 0.01;
+          playMoodTone(at, { from: 72, to: 38, type: 'sine', peak: 0.12, attack: 0.012, decay: 0.16 });
+          playMoodTone(at, { from: 150, to: 92, type: 'triangle', peak: 0.032, attack: 0.008, decay: 0.1 });
+          playMoodTone(at + 0.18, { from: 60, to: 35, type: 'sine', peak: 0.08, attack: 0.012, decay: 0.14 });
+        }
+        moodTimer = setTimeout(beat, 1250);
+      };
+      moodTimer = setTimeout(beat, 320);
+    }
+  }
+
+  function applyMood(fadeSec = 0.65) {
+    if (!ctx || !ambient || isCut) return;
+    // ปรับระดับบรรยากาศและโดรนตามโหมดปัจจุบันอย่างนุ่มนวล
+    const presets = {
+      shift:   { amb: AMBIENT_LEVEL,         hum: 1.0,  fan: 0.48, fanHz: 650,  drone: 0.0001 },
+      title:   { amb: AMBIENT_LEVEL * 0.9,   hum: 0.75, fan: 0.44, fanHz: 580,  drone: 0.028  },
+      inspect: { amb: AMBIENT_LEVEL * 0.95,  hum: 0.9,  fan: 0.36, fanHz: 460,  drone: 0.052  },
+      morning: { amb: AMBIENT_LEVEL * 0.72,  hum: 0.12, fan: 0.52, fanHz: 1150, drone: 0.0001 },
+      final:   { amb: AMBIENT_LEVEL * 0.24,  hum: 0.55, fan: 0.15, fanHz: 340,  drone: 0.018  }
+    };
+    const p = presets[currentMood] ?? presets.shift;
+    ramp(ambient.gain, p.amb, fadeSec);
+    ramp(humGain.gain, p.hum, fadeSec);
+    ramp(fanGain.gain, p.fan, fadeSec);
+    ramp(fanTone.frequency, p.fanHz, fadeSec);
+    ramp(droneBus.gain, p.drone, fadeSec);
+    scheduleMoodPulse();
   }
 
   function startAmbient() {
@@ -39,7 +124,9 @@ export function createSynthAudio({ muted = false } = {}) {
     const low = ctx.createBiquadFilter();
     low.type = 'lowpass';
     low.frequency.value = 210;
-    low.connect(ambient);
+    humGain = ctx.createGain();
+    humGain.gain.value = 1.0;
+    low.connect(humGain).connect(ambient);
     for (const [freq, type, level] of [[50, 'sawtooth', 0.24], [100, 'triangle', 0.28]]) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -49,9 +136,10 @@ export function createSynthAudio({ muted = false } = {}) {
       osc.connect(gain).connect(low);
       osc.start();
     }
+
     const fan = ctx.createBufferSource();
-    const fanTone = ctx.createBiquadFilter();
-    const fanGain = ctx.createGain();
+    fanTone = ctx.createBiquadFilter();
+    fanGain = ctx.createGain();
     fan.buffer = noise;
     fan.loop = true;
     fanTone.type = 'lowpass';
@@ -67,6 +155,23 @@ export function createSynthAudio({ muted = false } = {}) {
     drift.start();
     fan.connect(fanTone).connect(fanGain).connect(ambient);
     fan.start();
+
+    // ชั้นโดรนกดดันต่ำ (D2 + A2 อุ่นๆ) สำหรับโหมด title / inspect / final
+    droneBus = ctx.createGain();
+    droneBus.gain.setValueAtTime(0.0001, ctx.currentTime);
+    const droneLp = ctx.createBiquadFilter();
+    droneLp.type = 'lowpass';
+    droneLp.frequency.value = 280;
+    droneLp.connect(droneBus).connect(master);
+    for (const [freq, type, level] of [[73.42, 'sine', 0.65], [110.0, 'triangle', 0.32], [146.83, 'sine', 0.22]]) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      g.gain.value = level;
+      osc.connect(g).connect(droneLp);
+      osc.start();
+    }
   }
 
   function build() {
@@ -85,7 +190,7 @@ export function createSynthAudio({ muted = false } = {}) {
     ambient.gain.setValueAtTime(0.0001, ctx.currentTime);
     ambient.connect(master);
     startAmbient();
-    if (!isCut) ramp(ambient.gain, AMBIENT_LEVEL, 0.85);
+    if (!isCut) applyMood(0.85);
   }
 
   function envelope(at, peak, attack, decay) {
@@ -125,16 +230,18 @@ export function createSynthAudio({ muted = false } = {}) {
       }
     },
     glassBang(at) {
-      // จังหวะทุบกระจก (คืน 0 Twist A) — หนักแน่นและสะดุ้งชัด
+      // จังหวะทุบกระจก (คืน 0 Twist A) — เติมย่าน 215Hz ให้ชัดบนลำโพงมือถือ
       tone(at, { from: 138, to: 38, peak: 1.15, attack: 0.002, decay: 0.52 });
+      tone(at, { from: 215, to: 110, type: 'triangle', peak: 0.48, attack: 0.002, decay: 0.24 });
       hiss(at, { freq: 1450, q: 0.48, peak: 1.1, attack: 0.002, decay: 0.3 });
       for (const f of [860, 1310, 1970]) tone(at, { from: f, to: f * 0.95, type: 'triangle', peak: 0.2, decay: 0.72 });
     },
     monsterLunge(at) {
-      // จั๊มสแกร์จัดเต็ม 4 เลเยอร์ (คุมผ่าน limiter ไม่แตกพร่า):
-      // 1. Sub-bass slam กระแทกอก
+      // จั๊มสแกร์จัดเต็ม 4 เลเยอร์ + ย่านอุ่น 225Hz สำหรับลำโพงมือถือ (คุมผ่าน limiter ไม่แตกพร่า):
+      // 1. Sub-bass slam + upper-bass punch
       tone(at, { from: 145, to: 34, type: 'sine', peak: 1.35, attack: 0.002, decay: 0.58 });
       tone(at, { from: 112, to: 40, type: 'triangle', peak: 0.95, attack: 0.002, decay: 0.46 });
+      tone(at, { from: 225, to: 105, type: 'triangle', peak: 0.52, attack: 0.002, decay: 0.28 });
       // 2. คอร์ดเพี้ยนสยองขวัญ (tritone + minor 2nd) ผ่าน lowpass กวาดลง
       const stingFilter = ctx.createBiquadFilter();
       stingFilter.type = 'lowpass';
@@ -180,10 +287,38 @@ export function createSynthAudio({ muted = false } = {}) {
       hiss(at, { freq: 3400, q: 0.8, peak: 0.28, attack: 0.04, decay: 0.09 });
       hiss(at + 0.1, { freq: 2100, q: 0.8, peak: 0.22, attack: 0.02, decay: 0.07 });
     },
+    tabRustle(at) {
+      // เสียงพลิกแท็บแฟ้มเอกสารสั้นนุ่ม (~110ms) สำหรับหน้า 3 แท็บ 06:00 / 00:55
+      hiss(at, { freq: 2800, q: 1.1, peak: 0.2, attack: 0.012, decay: 0.07 });
+      tone(at, { from: 210, to: 140, type: 'triangle', peak: 0.09, attack: 0.004, decay: 0.045 });
+    },
+    newsDread(at) {
+      // เสียงโดรนต่ำสั้นๆ (~0.85 วิ) ตอนเปิดแท็บข่าว/บอร์ดหอในเช้าที่มีตัวปลอมหลุดเข้าหอ
+      tone(at, { from: 73.42, to: 69.3, type: 'sine', peak: 0.32, attack: 0.04, decay: 0.78 });
+      tone(at, { from: 155.56, to: 146.83, type: 'triangle', peak: 0.16, attack: 0.05, decay: 0.72 });
+      tone(at + 0.03, { from: 311.13, to: 304.0, type: 'sine', peak: 0.045, attack: 0.08, decay: 0.65 });
+      hiss(at, { freq: 920, q: 1.8, peak: 0.1, attack: 0.03, decay: 0.26 });
+    },
+    inspectClick(at) {
+      // คลิกไฟฉาย/สลับโซนตรวจ (ตา/ฟัน/มือ/หู-คอ) นุ่มและชัด
+      hiss(at, { freq: 2200, q: 2.6, peak: 0.22, attack: 0.002, decay: 0.025 });
+      tone(at, { from: 320, to: 165, type: 'triangle', peak: 0.16, attack: 0.002, decay: 0.05 });
+    },
     footsteps(at) {
       for (let i = 0; i < 4; i += 1) {
         tone(at + i * 0.46, { from: 95, to: 48, peak: 0.42, decay: 0.12 });
+        tone(at + i * 0.46, { from: 185, to: 120, type: 'triangle', peak: 0.18, decay: 0.08 });
         hiss(at + i * 0.46 + 0.02, { freq: 520, peak: 0.24, decay: 0.07 });
+      }
+    },
+    footstepsWalk(at) {
+      // ฝีเท้าเดินเข้าป้อมยาม 3 ก้าวกระชับ (~1.15 วิ) เข้าจังหวะแอนิเมชัน walk-in 1.5 วิ
+      for (let i = 0; i < 3; i += 1) {
+        const step = at + i * 0.38;
+        const gainScale = 0.72 + i * 0.14; // ค่อยๆ ดังขึ้นเมื่อเดินใกล้กระจก
+        tone(step, { from: 98, to: 50, peak: 0.34 * gainScale, decay: 0.11 });
+        tone(step, { from: 195, to: 128, type: 'triangle', peak: 0.16 * gainScale, decay: 0.075 });
+        hiss(step + 0.018, { freq: 560, q: 1.1, peak: 0.2 * gainScale, decay: 0.065 });
       }
     },
     uiClick(at) {
@@ -298,20 +433,40 @@ export function createSynthAudio({ muted = false } = {}) {
       }
       return false;
     },
+    /** สลับโหมดบรรยากาศ: 'shift' | 'title' | 'inspect' | 'morning' | 'final' */
+    setMood(mode = 'shift', fadeSec = 0.65) {
+      const next = MOODS.has(mode) ? mode : 'shift';
+      if (next === currentMood && ctx) return currentMood;
+      currentMood = next;
+      if (ctx && !isCut) applyMood(fadeSec);
+      return currentMood;
+    },
+    getMood: () => currentMood,
     cutoff(rampSec = 0.05) {
       isCut = true;
-      if (ctx) ramp(ambient.gain, 0, rampSec);
+      clearMoodTimer();
+      if (ctx) {
+        ramp(ambient.gain, 0, rampSec);
+        ramp(droneBus.gain, 0, rampSec);
+      }
     },
     restore(fadeMs = 1800) {
       isCut = false;
-      if (ctx) ramp(ambient.gain, AMBIENT_LEVEL, fadeMs / 1000);
+      if (ctx) applyMood(fadeMs / 1000);
     },
     setMuted(value) {
       isMuted = value;
       if (ctx) ramp(master.gain, value ? 0 : MASTER_LEVEL, 0.05);
     },
     names: Object.keys(sfx),
+    moods: [...MOODS],
     /** ใช้ตรวจสอบเท่านั้น */
-    debug: () => ({ state: ctx?.state ?? 'none', ambient: ambient?.gain.value ?? null, master: master?.gain.value ?? null })
+    debug: () => ({
+      state: ctx?.state ?? 'none',
+      mood: currentMood,
+      ambient: ambient?.gain.value ?? null,
+      drone: droneBus?.gain.value ?? null,
+      master: master?.gain.value ?? null
+    })
   };
 }

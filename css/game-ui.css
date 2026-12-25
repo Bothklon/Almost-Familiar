@@ -152,6 +152,21 @@
 .title-footer { display: flex; align-items: center; justify-content: center; gap: 10px; padding-top: 6px; border-top: 1px solid rgba(244, 236, 216, .12); }
 .title-footer .title-credit { color: #c7bfb0; font-size: 13px; font-weight: 600; line-height: 1.65; }
 .title-coffee-pill { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 12px; border: 1px solid rgba(217, 169, 63, .55); border-radius: 999px; background: rgba(217, 169, 63, .14); color: #f2cf78; font-size: 13px; font-weight: 700; line-height: 1.5; cursor: pointer; }
+.title-archive-pill { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 12px; border: 1px solid rgba(143, 208, 165, .5); border-radius: 999px; background: rgba(44, 110, 80, .24); color: #d5eedf; font-size: 13px; font-weight: 700; line-height: 1.5; cursor: pointer; }
+.ending-archive-meta { font-size: 14px; font-weight: 700; color: #365749; }
+.archive-list { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.archive-row { padding: 9px 12px; background: var(--paper); border-left: 5px solid var(--green); font-size: 14.5px; font-weight: 700; box-shadow: var(--cast); }
+.archive-row.is-locked { border-left-color: #8b8f9c; background: #ded9cc; padding: 0; }
+.archive-locked-btn { width: 100%; min-height: 44px; padding: 8px 12px; text-align: left; font-size: 14px; font-weight: 700; color: #545b6b; background: transparent; border: 0; cursor: pointer; }
+
+/* Paper-Break micro-shift fallback เมื่อจับพิรุธหรือโดนตัวปลอมสวนกลับ */
+.fx-paper-break .booth-portrait,
+.fx-paper-break .zoom-lens svg { animation: paper-break-jolt .24s steps(2, end) both; }
+@keyframes paper-break-jolt {
+  0% { transform: translate3d(-3px, 1px, 0) skewX(-1.5deg); filter: drop-shadow(5px 0 0 rgba(194, 59, 50, .42)); }
+  50% { transform: translate3d(3px, -1px, 0) skewX(1.2deg); filter: drop-shadow(-4px 0 0 rgba(27, 33, 54, .55)); }
+  100% { transform: none; filter: none; }
+}
 
 .vhs-sweep { position: absolute; inset: 0; z-index: 60; pointer-events: none; background: linear-gradient(to bottom, transparent 0%, rgba(244, 236, 216, .28) 46%, rgba(255, 255, 255, .65) 50%, rgba(194, 59, 50, .25) 54%, transparent 100%); animation: vhs-track .25s linear forwards; }
 @keyframes vhs-track { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
@@ -171,5 +186,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .app:not(.play-anyway) .title-rec .rec-dot,
-  .app:not(.play-anyway) .title-screen.is-pro.has-breach .title-art svg { animation: none; }
+  .app:not(.play-anyway) .title-screen.is-pro.has-breach .title-art svg,
+  .app:not(.play-anyway) .fx-paper-break .booth-portrait,
+  .app:not(.play-anyway) .fx-paper-break .zoom-lens svg { animation: none; }
 }

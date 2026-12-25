@@ -1,0 +1,20 @@
+{
+  "name": "หน้าคุ้นนะ แต่... (Almost Familiar)",
+  "short_name": "หน้าคุ้นนะ แต่...",
+  "description": "เกมตรวจคนเข้าหอพักกะดึก (ตี 1 – ตี 5) สไตล์กระดาษตัด 2D โดย Bothklon",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1222",
+  "theme_color": "#0b1222",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
