@@ -14,6 +14,48 @@
 .cam-strips { transform: translateY(-460px); animation: tracking 11s steps(1) infinite; }
 .scene-moth { animation: moth 5s ease-in-out infinite alternate; }
 .scene-rain { animation: rain .7s linear infinite; }
+
+/* In-game Found-Footage CCTV Gain (12 FPS GPU-translated 2px coarse grain + subtle scanlines, camera-only under REC/UI) */
+.booth-footage { overflow: hidden; }
+.booth-footage > svg { position: relative; z-index: 2; }
+.booth-footage::before {
+  content: "";
+  position: absolute;
+  inset: -48px;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAMAAABg3Am1AAAADFBMVEUAAAAHDBb07Nh6mJ51p1WUAAAABHRSTlMA3NJ9qroA0gAAAuRJREFUeNpdlotyYzEMQiXx///c4YBvZtptbxLH1gMQ3pk5/66fe5LfzM7salkczehmdTMrtvvBkZ1RFuZudle3fMWROS/6mRfeilRyEjI5JfluTnwezTrszvqk0+4k7lDbvnfLNz41kk85iXadQ6sWqCHDJtA4vutfknxR/aKjrh40HA7X/V7ndKohHAmnCB0Bp5+JK2+lMIo2hprAxWLAzYKLWXYB5W9VSdQi7/StFTbAb8+UsXIoIOSPDf4RmB1oELMwHeCXMUgaSLqtGEaFz1+WahFGILChtazMi/LUQDsS4Th38k8rogCrTckWggWYi5DK2oa3QA+u2uLmHOkoFWxafTyAygfik613u+NHQYT4FIwik/9MnPWw7Fak7K9dQqppmR4B+lgzdWkYCKDh0SHlvUKgnrYjQPCn/oIBkc6eNkJ6lZxab2kstDGrVpKreQPzgyqjFkgPuV1Ki8CAlX2bLy2lUMQcp5tjXG6E0B4IldxGoKjZA5jdqGCZoM2APX16rIxWycjYlsuVSm1J20XcF8u6Sf6NMD8QEkEAx3TQUHJUeoel3fO0yKGdRAb3/CaTlanM7qjhwnaknuCdtVOtAJaOlWi3c5IBqPmJGWlJ3f8wwiFtOTwVF35x3LNiDagFi9toh8g7MaBXOf3kl8T3GVwHlI+LCVjeoIurRmetkUkpkcEDeJUFuHRLFdR9lhejehDMzzJtCujQottMXo53c7rNmF0GDGUqE1jMEcbq+ZUwurlviydZj5WWrphu+OS2UL3e/9gcqfi1dlB4F+f1a8reXBMlgicKVcZm6tXVHazmwgozHUDumJSL2W8uuDRf68uVCk0uKMij2X++N3GrLe0JCD7xCca2s5rjz/xzuHek2c5VgdmEZleQu2RDTWTB/fD+nzDpr67cvWIKN4uluenf/XqxQOU+yijEMdJ8TDP638qr7tN75j1S8vQKyHXz7PVdccWgbSn39m59/ZPsH7pUCbZjI8kUAAAAAElFTkSuQmCC");
+  background-size: 96px 96px;
+  image-rendering: pixelated;
+  opacity: var(--cctv-gain, .075);
+  will-change: transform;
+  animation: cctv-gain .5s steps(1) infinite;
+  transition: opacity .18s ease-out;
+}
+.booth-footage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgb(6 10 18 / .2) 0 1px, transparent 1px 4px);
+  opacity: .28;
+}
+@keyframes cctv-gain {
+  0% { transform: translate3d(0, 0, 0); }
+  16.6% { transform: translate3d(-26px, 18px, 0); }
+  33.3% { transform: translate3d(20px, -30px, 0); }
+  50% { transform: translate3d(-14px, -22px, 0); }
+  66.6% { transform: translate3d(32px, 14px, 0); }
+  83.3% { transform: translate3d(-34px, -8px, 0); }
+}
+.app.lamp-flicker .booth-footage { --cctv-gain: .12; }
+.app.fx-cutoff .booth-footage,
+.app.fx-glitch .booth-footage,
+.app.fx-rush .booth-footage,
+.app.is-rush .booth-footage,
+.app.fx-high-gain .booth-footage,
+.booth:has(.mon) .booth-footage { --cctv-gain: .18; }
 @keyframes rec { 60% { opacity: .15; } }
 @keyframes tracking { 0%, 90% { transform: translateY(-460px); } 91% { transform: translate(6px, -120px); } 93% { transform: translate(-8px, -20px); } 95% { transform: translate(5px, 74px); } 97% { transform: translate(-4px, 150px); } 98%, 100% { transform: translateY(460px); } }
 @keyframes moth { 30% { transform: translate(-14px, 6px); } 60% { transform: translate(9px, -8px); } 100% { transform: translate(-6px, 10px); } }
@@ -122,6 +164,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .scare:not(.play-anyway), .scare:not(.play-anyway) *, .mon * { animation: none !important; }
+  .app:not(.play-anyway) .booth-footage::before { animation: none !important; transform: none !important; }
   .app:not(.play-anyway) * { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
   .app:not(.play-anyway) .booth .booth-character.is-in { transform-origin: 50% 45.4%; animation: walk-in-cuts 1.9s steps(1) both !important; }
   .app:not(.play-anyway) .booth.is-going-in .walker { animation: walk-right-cuts 1s steps(1) both !important; }

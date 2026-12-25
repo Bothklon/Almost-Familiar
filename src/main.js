@@ -13,6 +13,7 @@ import { bulletinSheet, createDeskView, lineSheet, registrySheet } from './ui/de
 import { bigButton, choice, h, iconButton, nightLabel, sheet } from './ui/dom.js';
 import { inspectSheet } from './ui/inspectModal.js';
 import { briefingScreen, endingScreen, morningScreen, titleScreen } from './ui/morningView.js';
+import { loadTapeMeta, playTapeOutro, recordTapeEnding } from './ui/tapeLoop.js';
 import { renderJumpscare } from './ui/monsters.js';
 import { createSpotlight } from './ui/spotlight.js';
 import { createTrayView, docSheet, talkSheet } from './ui/trayView.js';
@@ -55,10 +56,14 @@ function startGame(data) {
   const visitorUi = () => ({
     bubble: null, mentorLine: null, mood: 'neutral', gaze: { x: 0, y: 0 }, talking: false, waiting: false, lens: null, walking: false, leaving: null, doorLocked: false, rush: null
   });
-  const ui = { ...visitorUi(), sheet: null, floor: 1, blinds: 0, typing: null, held: new Set(), confirm: null, toast: null, titleOpened: false, titleClean: false };
+  const ui = {
+    ...visitorUi(), sheet: null, floor: 1, blinds: 0, typing: null, held: new Set(), confirm: null, toast: null,
+    titleOpened: false, titleClean: false, tapeInserting: false, tapeMeta: loadTapeMeta(browserStorage())
+  };
   let pointer = null;
   let saveWarned = false;
   let scare = null;
+  let stopOutro = null;
   let arrive = null; // จบท่าเดินเข้า แล้วทักทาย
 
   // ---------- เวลา: แยกกลุ่มเพื่อยกเลิกได้เมื่อเปลี่ยนฉาก ----------
@@ -97,7 +102,9 @@ function startGame(data) {
     Object.assign(ui, visitorUi(), { sheet: null, blinds: 0, typing: null, confirm: null });
     ui.held.clear();
     scare?.remove();
-    for (const name of ['fx-cutoff', 'fx-glitch', 'fx-shake', 'fx-black', 'lamp-flicker']) fx(name, false);
+    stopOutro?.();
+    stopOutro = null;
+    for (const name of ['fx-cutoff', 'fx-glitch', 'fx-shake', 'fx-black', 'fx-rush', 'lamp-flicker']) fx(name, false);
     audio.restore();
   }
 
@@ -111,6 +118,7 @@ function startGame(data) {
   function playRush(monster, then) {
     clearTimers('visitor', 'flow');
     Object.assign(ui, visitorUi(), { sheet: null, blinds: 0, rush: monster, walking: true });
+    fx('fx-rush', true);
     later('flow', RUSH.stopMs, () => { ui.mood = 'annoyed'; audio.cutoff(); fx('fx-cutoff', true); });
     later('flow', RUSH.leapMs, () => {
       ui.sheet = null;
@@ -123,6 +131,7 @@ function startGame(data) {
     later('flow', RUSH.endMs, () => {
       fx('fx-black', false);
       fx('fx-cutoff', false);
+      fx('fx-rush', false);
       audio.restore();
       ui.rush = null;
       then();
@@ -143,6 +152,13 @@ function startGame(data) {
       [EVENT.PHASE_CHANGED]: ({ phase }) => {
         if (phase === PHASE.INSPECT_ZOOM) ui.lens = null;
         if ([PHASE.NIGHT_BRIEFING, PHASE.MORNING_REPORT, PHASE.ENDING, PHASE.TITLE].includes(phase)) resetScene();
+        if (phase === PHASE.ENDING) {
+          ui.tapeMeta = recordTapeEnding(browserStorage(), state.ending);
+          stopOutro = playTapeOutro({
+            app, state, meta: ui.tapeMeta, audio, motionEnabled: motionEnabled(),
+            onDone: () => { stopOutro = null; }
+          });
+        }
       },
       [EVENT.VISITOR_ENTERED]: ({ greeting }) => {
         clearTimers('visitor', 'flow');
@@ -286,9 +302,11 @@ function startGame(data) {
   const motionButton = () => reducedMotion.matches
     && choice(fullMotion() ? 'ภาพเคลื่อนไหว: เต็ม' : 'ภาพเคลื่อนไหว: ลดตามเครื่อง', toggleMotion);
   function toTitle() {
-    ui.titleOpened = true;
+    const fromEnding = state.phase === PHASE.ENDING;
+    ui.titleOpened = !fromEnding;
     ui.titleClean = false;
-    if (state.phase === PHASE.ENDING) { dispatch({ type: ACTION.GO_TITLE }); return; }
+    ui.tapeInserting = false;
+    if (fromEnding) { dispatch({ type: ACTION.GO_TITLE }); return; }
     state = storage.load();
     resetScene();
     render();
@@ -296,10 +314,24 @@ function startGame(data) {
   function openTitleTape() {
     if (ui.titleOpened) return;
     audio.unlock();
-    playTransition(() => {
+    if (ui.tapeInserting || !motionEnabled()) {
+      clearTimers('flow');
+      ui.tapeInserting = false;
       ui.titleOpened = true;
       ui.titleClean = false;
       render();
+      return;
+    }
+    ui.tapeInserting = true;
+    audio.play('tapeInsert');
+    render();
+    later('flow', 1150, () => {
+      ui.tapeInserting = false;
+      playTransition(() => {
+        ui.titleOpened = true;
+        ui.titleClean = false;
+        render();
+      });
     });
   }
   function toggleTitleClean() {
@@ -454,7 +486,7 @@ function startGame(data) {
       app.append(screen);
       screen.scrollTop = scroll;
     }
-    if (phase === PHASE.TITLE) { if (!timers.ambient.size) scheduleTitleAmbient(); }
+    if (phase === PHASE.TITLE && ui.titleOpened) { if (!timers.ambient.size) scheduleTitleAmbient(); }
     else clearTimers('ambient');
     renderSheet(view);
     toastNode.hidden = !ui.toast;

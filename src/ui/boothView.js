@@ -66,6 +66,7 @@ export function createBoothView(data) {
         drawn = look;
       }
       node.classList.toggle('is-walking', Boolean(who) && ui.walking);
+      node.classList.toggle('is-rush', Boolean(ui.rush));
       node.classList.toggle('is-frozen', Boolean(ui.rush) && ui.mood === 'annoyed');
       node.classList.toggle('is-going-in', ui.leaving === 'IN');
       node.classList.toggle('is-going-away', ui.leaving === 'AWAY');

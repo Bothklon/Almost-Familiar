@@ -5,6 +5,7 @@ import { chosenNote, loreLines, nightStory, notePending, survivors } from '../en
 import { bigButton, chatMessage, choice, h, nightLabel } from './dom.js';
 import { bulletinContent } from './deskView.js';
 import { renderDormFacade, renderIcon } from './sceneArt.js';
+import { tapeIntroScreen } from './tapeLoop.js';
 
 const ENDING_TITLE = {
   [ENDING.PERFECT]: 'หอปลอดภัยครบทุกห้อง', [ENDING.SURVIVED]: 'รอดครบ 15 คืน', [ENDING.PARANOID]: 'รอด แต่ระแวงเกินไป',
@@ -64,6 +65,11 @@ export function endingScreen({ state, data, toTitle, openSheet }) {
 }
 
 export function titleScreen({ state, data, ui, dispatch, start, toggleMute, openSheet, playTransition, openTitleTape, toggleTitleClean }) {
+  if (!ui.titleOpened) {
+    return tapeIntroScreen({
+      state, meta: ui.tapeMeta, inserting: ui.tapeInserting, toggleMute, openTitleTape
+    });
+  }
   const best = endlessLevel(state.bestEndlessNight, data.nightConfig);
   const canContinue = Boolean(state.resumePhase);
   const unlockedEndless = Boolean(state.campaignCleared);
