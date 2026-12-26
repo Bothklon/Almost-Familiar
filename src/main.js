@@ -801,11 +801,40 @@ function startGame(data) {
     timers.ambient.add(id);
   }
 
+  let activeTape2 = null;
+  async function openTape2() {
+    clearTimers('visitor', 'flow', 'line', 'ambient');
+    audio.setMood('title');
+    try {
+      const [{ mountTape2Game }, res] = await Promise.all([
+        import('./ui/tape2View.js'),
+        fetch(new URL('../data/tape2_dialogue_th.json', import.meta.url))
+      ]);
+      if (!res.ok) throw new Error(`โหลดข้อมูลเทป #02 ไม่ได้ (${res.status})`);
+      const dialogueData = await res.json();
+      activeTape2 = mountTape2Game({
+        root: app,
+        dialogueData,
+        tape1Roster: data.roster,
+        storage: browserStorage(),
+        muted: state.muted,
+        onExitToTitle: () => {
+          activeTape2 = null;
+          app.innerHTML = '';
+          screenNode = null;
+          render();
+        }
+      });
+    } catch (err) {
+      showToast(err?.message || 'เปิดเทป #02 ไม่สำเร็จ');
+    }
+  }
+
   // ---------- โครงหน้าจอ ----------
   const ctx = {
     data, machine, dispatch, openSheet, close: closeSheet, showFloor, start, toTitle, toggleMute, motionButton,
     playTransition, showToast, openTitleTape, toggleTitleClean, setMorningTab, setBriefingTab, copyShare, safePlay,
-    cloudActions, triggerInstall, monsterActions
+    cloudActions, triggerInstall, monsterActions, openTape2
   };
   const booth = createBoothView(data);
   // แตะฉากเพื่อข้ามท่าเดิน

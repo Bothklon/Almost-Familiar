@@ -405,7 +405,7 @@ export function endingScreen({ state, data, ui, toTitle, openSheet, copyShare })
       choice('เลี้ยงกาแฟผู้พัฒนา (QR)', () => openSheet('support'))));
 }
 
-export function titleScreen({ state, data, ui, dispatch, start, toggleMute, openSheet, playTransition, openTitleTape, toggleTitleClean, triggerInstall }) {
+export function titleScreen({ state, data, ui, dispatch, start, toggleMute, openSheet, playTransition, openTitleTape, toggleTitleClean, triggerInstall, openTape2 }) {
   if (!ui.titleOpened) {
     return tapeIntroScreen({
       state, meta: ui.tapeMeta, inserting: ui.tapeInserting, toggleMute, openTitleTape
@@ -482,6 +482,13 @@ export function titleScreen({ state, data, ui, dispatch, start, toggleMute, open
           h('button', { class: 'title-hero-btn', type: 'button', 'data-sfx': 'custom', onclick: heroAction },
             h('span', { class: 'hero-main' }, heroMain),
             h('small', { class: 'hero-meta' }, heroMeta)),
+          openTape2 && h('button', {
+            class: 'title-sec-btn', type: 'button', 'data-sfx': 'custom',
+            style: 'width:100%;border-color:rgba(248,113,113,0.45);',
+            onclick: () => playTransition(() => openTape2())
+          },
+            h('span', {}, '📼 เทป #02 · ร้านสะดวกซื้อปากซอย'),
+            h('small', {}, '7 คืน Rules Horror · ผีจั๊มเปิดหัว')),
           (showNewGame || showEndless) && h('div', { class: subRowCls },
             showNewGame && h('button', { class: 'title-sec-btn', type: 'button', onclick: newGameAction },
               h('span', {}, 'เริ่มเกมใหม่'),

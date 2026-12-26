@@ -1,0 +1,436 @@
+/* Tape #02 Convenience Store Stage, CSS Containment, Stacked Billboards & Analog CCTV FX */
+
+.t2-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #04060b;
+  isolation: isolate;
+  contain: layout paint style;
+}
+
+.t2-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.t2-svg,
+.t2-scare-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 1. Static Baked Backdrop & Counter (Zero-Rebake + CSS Containment) */
+.t2-layer-backdrop { z-index: 1; contain: layout paint style; }
+.t2-layer-lighting { z-index: 2; contain: layout style; }
+.t2-layer-ghost    { z-index: 3; contain: layout style; }
+.t2-layer-customer { z-index: 4; contain: layout style; }
+.t2-layer-tray     { z-index: 5; contain: layout paint style; }
+.t2-layer-pos      { z-index: 6; contain: layout paint style; }
+.t2-layer-fx       { z-index: 7; }
+
+/* 2. Stacked Billboard Planes (GPU Compositor Only) */
+.t2-bb-plane {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 56%;
+  contain: layout style;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+.t2-bb-0 { z-index: 1; }
+.t2-bb-1 { z-index: 2; }
+.t2-bb-2 { z-index: 3; }
+
+/* 3. Tape #01-Parity Found-Footage CCTV Gain (12 FPS 6-step GPU-translated coarse grain + scanlines)
+      Applied directly on .t2-stage so it renders on every live Tape #02 view (no extra wrapper needed). */
+.t2-stage::before {
+  content: "";
+  position: absolute;
+  inset: -48px;
+  z-index: 18;
+  pointer-events: none;
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAMAAABg3Am1AAAADFBMVEUAAAAHDBb07Nh6mJ51p1WUAAAABHRSTlMA3NJ9qroA0gAAAuRJREFUeNpdlotyYzEMQiXx///c4YBvZtptbxLH1gMQ3pk5/66fe5LfzM7salkczehmdTMrtvvBkZ1RFuZudle3fMWROS/6mRfeilRyEjI5JfluTnwezTrszvqk0+4k7lDbvnfLNz41kk85iXadQ6sWqCHDJtA4vutfknxR/aKjrh40HA7X/V7ndKohHAmnCB0Bp5+JK2+lMIo2hprAxWLAzYKLWXYB5W9VSdQi7/StFTbAb8+UsXIoIOSPDf4RmB1oELMwHeCXMUgaSLqtGEaFz1+WahFGILChtazMi/LUQDsS4Th38k8rogCrTckWggWYi5DK2oa3QA+u2uLmHOkoFWxafTyAygfik613u+NHQYT4FIwik/9MnPWw7Fak7K9dQqppmR4B+lgzdWkYCKDh0SHlvUKgnrYjQPCn/oIBkc6eNkJ6lZxab2kstDGrVpKreQPzgyqjFkgPuV1Ki8CAlX2bLy2lUMQcp5tjXG6E0B4IldxGoKjZA5jdqGCZoM2APX16rIxWycjYlsuVSm1J20XcF8u6Sf6NMD8QEkEAx3TQUHJUeoel3fO0yKGdRAb3/CaTlanM7qjhwnaknuCdtVOtAJaOlWi3c5IBqPmJGWlJ3f8wwiFtOTwVF35x3LNiDagFi9toh8g7MaBXOf3kl8T3GVwHlI+LCVjeoIurRmetkUkpkcEDeJUFuHRLFdR9lhejehDMzzJtCujQottMXo53c7rNmF0GDGUqE1jMEcbq+ZUwurlviydZj5WWrphu+OS2UL3e/9gcqfi1dlB4F+f1a8reXBMlgicKVcZm6tXVHazmwgozHUDumJSL2W8uuDRf68uVCk0uKMij2X++N3GrLe0JCD7xCca2s5rjz/xzuHek2c5VgdmEZleQu2RDTWTB/fD+nzDpr67cvWIKN4uluenf/XqxQOU+yijEMdJ8TDP638qr7tN75j1S8vQKyHXz7PVdccWgbSn39m59/ZPsH7pUCbZjI8kUAAAAAElFTkSuQmCC");
+  background-size: 96px 96px;
+  image-rendering: pixelated;
+  opacity: var(--t2-grain, 0.085);
+  will-change: transform;
+  animation: t2-grain 0.5s steps(1) infinite;
+  transition: opacity 0.18s ease-out;
+}
+.t2-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 19;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgb(6 10 18 / 0.22) 0 1px, transparent 1px 4px);
+  opacity: 0.32;
+}
+
+/* 4. Event-Driven 3-Tier CCTV Gain & fxCue States (mapped directly from ghostDirector.js) */
+.t2-fx-fluorescent_flicker .t2-lamp-beam,
+.t2-fx-fluorescent_flicker .t2-tube { animation: t2-flicker 3.6s steps(1) infinite; }
+.t2-stage.t2-fx-fluorescent_flicker { --t2-grain: 0.13; }
+
+.t2-fx-heavy_flicker .t2-lamp-beam,
+.t2-fx-heavy_flicker .t2-tube { animation: t2-flicker 1.3s steps(1) infinite; }
+.t2-stage.t2-fx-heavy_flicker { --t2-grain: 0.18; }
+
+.t2-stage.t2-fx-pos_glitch_and_grain_max { --t2-grain: 0.2; }
+
+/* Jump-First Opening Ambush (SHOCK_AMBUSH ~0.75s): 2-beat B&W strobe + slam shake */
+.t2-fx-opening_jumpscare_strobe {
+  animation: t2-ambush-slam 0.72s steps(2) both;
+}
+.t2-stage.t2-fx-opening_jumpscare_strobe { --t2-grain: 0.24; }
+.t2-stage.t2-fx-opening_jumpscare_strobe::after {
+  background: #f4f7f2;
+  opacity: 0;
+  animation: t2-strobe-flash 0.72s steps(1) both;
+}
+
+/* Aftershock Panic Countdown (CONFRONT): sustained jitter + tier-3 high grain */
+.t2-stage.t2-fx-blackout_spotlight_confront,
+.t2-stage.t2-panic-aftershock,
+.t2-stage:has(.t2-ghost-stack) { --t2-grain: 0.2; }
+
+.t2-fx-blackout_spotlight_confront .t2-layer-ghost,
+.t2-panic-aftershock .t2-layer-ghost,
+.t2-panic-aftershock .t2-ghost-stack {
+  animation: t2-panic-tremor 0.22s steps(1) infinite;
+}
+
+/* Lethal Jumpscare Breach (JUMPSCARE_BREACH ~1.4s): violent macro shudder + max grain */
+.t2-fx-jumpscare_camera_crack {
+  animation: t2-lethal-shudder 1.35s steps(2) both;
+}
+.t2-stage.t2-fx-jumpscare_camera_crack { --t2-grain: 0.26; }
+
+/* Survival Relief (RESOLVED): fluorescent tube flickers back on -> tier-1 normal grain */
+.t2-fx-fluorescent_restore .t2-lamp-beam,
+.t2-fx-fluorescent_restore .t2-tube {
+  animation: t2-restore-flash 0.85s steps(1) both;
+}
+.t2-stage.t2-fx-fluorescent_restore { --t2-grain: 0.085; }
+
+/* 4b. Anti-Handholding Emergency Action Grid (uniform neutral weight — zero hint highlight!) */
+.t2-panic-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.t2-panic-btn {
+  min-height: 48px;
+  padding: 10px 10px;
+  border: 2px solid #4d5c6e;
+  border-radius: 4px;
+  background: #1b2432;
+  color: #f4ecd8;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  box-shadow: 0 4px 0 #090e17;
+  cursor: pointer;
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+.t2-panic-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #090e17;
+}
+.t2-panic-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* 5. Occlusion Culling: pause hidden animations when ducking or overlay open */
+.t2-is-ducking .t2-layer-backdrop,
+.t2-is-ducking .t2-layer-lighting,
+.t2-is-ducking .t2-layer-customer,
+.t2-is-ducking .t2-layer-tray,
+.t2-is-ducking .t2-layer-pos {
+  visibility: hidden;
+  animation-play-state: paused;
+}
+
+/* 6. Tape #01 Animation Parity for Tape #02 Customers (supports BOTH Tape #01 & Tape #02 casts!) */
+.t2-customer-slot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 14%;
+  pointer-events: auto;
+}
+.t2-customer-slot > svg,
+.t2-walker > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.t2-walker {
+  width: 62%;
+  max-width: 240px;
+  will-change: transform;
+}
+.t2-is-walking .t2-walker { animation: t2-walk-in var(--walk-in, 1.56s) cubic-bezier(.3, .55, .55, 1) both; }
+.t2-is-leaving .t2-walker { animation: t2-walk-out 1.15s cubic-bezier(.45, 0, .8, .7) both; }
+.t2-is-walking .walk-face,
+.t2-is-leaving .walk-face { animation: t2-walk-bob .52s ease-in-out infinite; }
+.t2-is-walking .rig-leg-l,
+.t2-is-leaving .rig-leg-l { animation: rig-step .52s linear infinite; }
+.t2-is-walking .rig-leg-r,
+.t2-is-leaving .rig-leg-r { animation: rig-step .52s linear -.26s infinite; }
+
+/* Tape #01 Paper-Break & Silhouette Dread inside Tape #02 */
+.t2-mode-cooler-backlight .t2-customer-slot,
+.t2-ghost-backlit {
+  filter: brightness(0.28) contrast(1.42);
+}
+.t2-fx-shadow-tilt .rig-ghost {
+  transform: translate(-38px, -10px) rotate(-11deg) !important;
+  transform-origin: 50% 80%;
+  opacity: 0.72 !important;
+}
+.t2-fx-paper-lag .rig-head { animation: pb-head-jolt .95s steps(1) both; }
+.t2-fx-paper-lag .rig-ghost { animation: slip .95s steps(1) both; }
+.t2-fx-paper-lag :is(.rig-eye, .rig-mouth) { animation: pb-face-lag .95s steps(1) both; transform-origin: 50% 50%; }
+.t2-fx-cutoff :is(.t2-rec, .rig-body, .rig-lid, .t2-cam-strips, .t2-lamp-beam) { animation-play-state: paused !important; }
+
+/* 7. Max-Horror Upgrades: Peripheral Dread, Ducking Fingers, Paper-Break Tear, Negative Flash, Hold-to-Survive */
+.t2-cam-strips { transform: translateY(-470px); animation: t2-tracking 11s steps(1) infinite; }
+.t2-stalker-creep { transform-origin: 256px 292px; animation: t2-stalker-sway 5.2s ease-in-out infinite; }
+.t2-cooler-handprint { animation: t2-handprint-fade 4.5s ease-in-out infinite alternate; }
+.t2-duck-fingers { transform-origin: 195px 96px; animation: t2-fingers-grope 2.9s ease-in-out infinite; }
+.t2-cam-breath { animation: t2-cam-breath 4.4s ease-in-out infinite; }
+.t2-pos-glitch-flash { animation: t2-pos-flick 0.35s steps(1) both; }
+
+/* Paper-Break split-sheet reveal on jumpscare */
+.t2-paper-tear-l { animation: t2-tear-left 0.38s cubic-bezier(.14, .88, .22, 1) both; }
+.t2-paper-tear-r { animation: t2-tear-right 0.38s cubic-bezier(.14, .88, .22, 1) both; }
+.t2-scare-neg-flash { opacity: 0; mix-blend-mode: difference; animation: t2-neg-flash 0.42s steps(1) both; }
+
+/* Hold-to-Survive Progress Indicator inside neutral 2x2 panic buttons */
+.t2-panic-btn.t2-hold-btn {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.t2-hold-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: var(--t2-hold-pct, 0%);
+  background: #f0d26e;
+  pointer-events: none;
+  transition: width 60ms linear;
+}
+
+/* 8. Uncanny Ghost Micro-Animations (steps(1) CCTV jitter) */
+.t2-rec { animation: t2-rec-blink 1.6s steps(1) infinite; }
+.t2-twitch { animation: t2-twitch 2.8s steps(1) infinite; transform-origin: 50% 60%; }
+.t2-pin { animation: t2-pin 2.2s steps(1) infinite; }
+.t2-jaw { animation: t2-jaw 2.4s steps(1) infinite; }
+.t2-scare-lunge { animation: t2-lunge 1.2s cubic-bezier(0.1, 0.9, 0.2, 1) both; transform-origin: 50% 50%; }
+.t2-lunge-entry { animation: t2-lunge-entry 0.72s cubic-bezier(0.12, 0.92, 0.2, 1) both; transform-origin: 50% 48%; }
+.t2-lunge-lethal { animation: t2-lunge-lethal 1.35s cubic-bezier(0.08, 0.95, 0.18, 1) both; transform-origin: 50% 46%; }
+
+@keyframes t2-grain {
+  0% { transform: translate3d(0, 0, 0); }
+  16.6% { transform: translate3d(-26px, 18px, 0); }
+  33.3% { transform: translate3d(20px, -30px, 0); }
+  50% { transform: translate3d(-14px, -22px, 0); }
+  66.6% { transform: translate3d(32px, 14px, 0); }
+  83.3% { transform: translate3d(-34px, -8px, 0); }
+}
+@keyframes t2-rec-blink { 60% { opacity: 0.15; } }
+@keyframes t2-flicker {
+  0%, 62%, 70%, 100% { opacity: 1; }
+  64%, 68% { opacity: 0.22; }
+}
+@keyframes t2-twitch {
+  0%, 74%, 100% { transform: translate3d(0, 0, 0); }
+  76% { transform: translate3d(-4px, 1px, 0) rotate(-1.5deg); }
+  79% { transform: translate3d(5px, -2px, 0) rotate(2deg); }
+  82% { transform: translate3d(-2px, 2px, 0); }
+}
+@keyframes t2-pin {
+  0%, 60%, 100% { transform: translate(0, 0); }
+  62% { transform: translate(3px, -1px); }
+  66% { transform: translate(-3px, 2px); }
+  70% { transform: translate(1px, 1px); }
+}
+@keyframes t2-jaw {
+  0%, 68%, 100% { transform: translateY(0); }
+  72%, 80%, 88% { transform: translateY(5px); }
+  76%, 84% { transform: translateY(1px); }
+}
+@keyframes t2-lunge {
+  0% { transform: scale(0.72) translateY(34px); }
+  28% { transform: scale(1.08) translateY(-8px); }
+  100% { transform: scale(1.16) translateY(-16px); }
+}
+@keyframes t2-lunge-entry {
+  0% { transform: scale(0.68) translateY(38px); }
+  22% { transform: scale(1.06) translateY(-6px); }
+  58% { transform: scale(1.03) translateY(2px); }
+  100% { transform: scale(1.0) translateY(0); }
+}
+@keyframes t2-lunge-lethal {
+  0% { transform: scale(0.84) translateY(24px); }
+  18% { transform: scale(1.18) translateY(-14px) rotate(-1.5deg); }
+  38% { transform: scale(1.22) translateY(-18px) rotate(1.5deg); }
+  100% { transform: scale(1.26) translateY(-22px); }
+}
+@keyframes t2-ambush-slam {
+  0% { transform: translate3d(-7px, 5px, 0); }
+  25% { transform: translate3d(8px, -6px, 0); }
+  50% { transform: translate3d(-5px, -3px, 0); }
+  75% { transform: translate3d(4px, 4px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+@keyframes t2-strobe-flash {
+  0%, 10% { opacity: 0.82; }
+  11%, 26% { opacity: 0; }
+  27%, 36% { opacity: 0.62; }
+  37%, 100% { opacity: 0; }
+}
+@keyframes t2-panic-tremor {
+  0% { transform: translate3d(0, 0, 0); }
+  33% { transform: translate3d(-2px, 1px, 0); }
+  66% { transform: translate3d(2px, -1px, 0); }
+  100% { transform: translate3d(-1px, -1px, 0); }
+}
+@keyframes t2-tear-bar {
+  0%, 40% { top: 22%; opacity: 0.56; }
+  41%, 72% { top: 68%; opacity: 0.42; }
+  73%, 100% { top: 44%; opacity: 0.14; }
+}
+@keyframes t2-lethal-shudder {
+  0% { transform: translate3d(-10px, 8px, 0); }
+  20% { transform: translate3d(11px, -9px, 0); }
+  40% { transform: translate3d(-8px, -6px, 0); }
+  60% { transform: translate3d(7px, 7px, 0); }
+  80% { transform: translate3d(-4px, 3px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+@keyframes t2-restore-flash {
+  0%, 24% { opacity: 0.18; }
+  25%, 42% { opacity: 0.95; }
+  43%, 58% { opacity: 0.35; }
+  59%, 100% { opacity: 1; }
+}
+@keyframes t2-walk-in {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(0); }
+}
+@keyframes t2-walk-out {
+  from { transform: translateX(0); }
+  to { transform: translateX(135%); }
+}
+@keyframes t2-walk-bob {
+  50% { transform: translateY(-6px); }
+}
+@keyframes t2-tracking {
+  0%, 90% { transform: translateY(-470px); }
+  91% { transform: translate(6px, -110px); }
+  93% { transform: translate(-8px, -10px); }
+  95% { transform: translate(5px, 90px); }
+  97% { transform: translate(-4px, 180px); }
+  98%, 100% { transform: translateY(470px); }
+}
+@keyframes t2-stalker-sway {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(1.5px) scaleY(1.015); }
+}
+@keyframes t2-handprint-fade {
+  0% { opacity: 0.22; }
+  100% { opacity: 0.56; }
+}
+@keyframes t2-fingers-grope {
+  0%, 100% { transform: translate3d(0, -14px, 0) scaleY(0.92); }
+  38% { transform: translate3d(-4px, 10px, 0) scaleY(1.06); }
+  64% { transform: translate3d(5px, 16px, 0) scaleY(1.1); }
+  82% { transform: translate3d(-2px, 4px, 0) scaleY(1.0); }
+}
+@keyframes t2-cam-breath {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.016); }
+}
+@keyframes t2-pos-flick {
+  0%, 100% { opacity: 1; }
+  25%, 70% { opacity: 0.35; transform: translateX(-3px); }
+  50% { opacity: 1; transform: translateX(3px); }
+}
+@keyframes t2-tear-left {
+  0% { transform: translate3d(0, 0, 0); opacity: 0.96; }
+  30% { transform: translate3d(-90px, -12px, 0) rotate(-4deg); opacity: 0.92; }
+  100% { transform: translate3d(-460px, -40px, 0) rotate(-14deg); opacity: 0; }
+}
+@keyframes t2-tear-right {
+  0% { transform: translate3d(0, 0, 0); opacity: 0.96; }
+  30% { transform: translate3d(90px, 12px, 0) rotate(4deg); opacity: 0.92; }
+  100% { transform: translate3d(460px, 40px, 0) rotate(14deg); opacity: 0; }
+}
+@keyframes t2-neg-flash {
+  0%, 14% { opacity: 0.95; }
+  15%, 36% { opacity: 0; }
+  37%, 50% { opacity: 0.85; }
+  51%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t2-stage::before,
+  .t2-stage::after,
+  .t2-rec,
+  .t2-twitch,
+  .t2-pin,
+  .t2-jaw,
+  .t2-scare-lunge,
+  .t2-lunge-entry,
+  .t2-lunge-lethal,
+  .t2-fx-opening_jumpscare_strobe,
+  .t2-fx-opening_jumpscare_strobe::after,
+  .t2-fx-blackout_spotlight_confront .t2-layer-ghost,
+  .t2-panic-aftershock .t2-layer-ghost,
+  .t2-panic-aftershock::before,
+  .t2-fx-jumpscare_camera_crack,
+  .t2-fx-fluorescent_restore .t2-lamp-beam,
+  .t2-fx-fluorescent_restore .t2-tube,
+  .t2-lamp-beam,
+  .t2-tube,
+  .t2-cam-strips,
+  .t2-stalker-creep,
+  .t2-cooler-handprint,
+  .t2-duck-fingers,
+  .t2-cam-breath,
+  .t2-pos-glitch-flash,
+  .t2-paper-tear-l,
+  .t2-paper-tear-r,
+  .t2-scare-neg-flash,
+  .t2-is-walking .t2-walker,
+  .t2-is-leaving .t2-walker,
+  .t2-is-walking .walk-face,
+  .t2-is-leaving .walk-face,
+  .t2-is-walking .rig-leg-l,
+  .t2-is-walking .rig-leg-r,
+  .t2-is-leaving .rig-leg-l,
+  .t2-is-leaving .rig-leg-r {
+    animation: none !important;
+  }
+  .t2-paper-tear-l,
+  .t2-paper-tear-r,
+  .t2-scare-neg-flash {
+    opacity: 0 !important;
+  }
+}

@@ -13,6 +13,7 @@ import * as F3 from './heroFloor3.js';
 import * as F4 from './heroFloor4.js';
 import * as RD from './heroRiders.js';
 import * as GS from './heroGuests.js';
+import * as T2 from './heroTape2.js';
 import { monsterHero } from './monsters.js';
 import { addLegs } from './walkKit.js';
 
@@ -25,6 +26,8 @@ const PEOPLE = {
   hero_benz: F4.BENZ, hero_jean: F4.JEAN, hero_may: F4.MAY,
   hero_kong: RD.KONG, hero_dech: RD.DECH, hero_earn: RD.EARN,
   hero_fon: GS.FON, hero_boss: GS.BOSS, hero_wai: GS.WAI,
+  hero_t2_pim: T2.T2_PIM, hero_t2_somchai: T2.T2_SOMCHAI, hero_t2_fah: T2.T2_FAH, hero_t2_ball: T2.T2_BALL,
+  hero_t2_mint: T2.T2_MINT, hero_t2_jek: T2.T2_JEK, hero_t2_game: T2.T2_GAME, hero_t2_prang: T2.T2_PRANG,
   mon_grin: monsterHero('grin'), mon_eyes: monsterHero('eyes'), mon_neck: monsterHero('neck'), mon_hands: monsterHero('hands'), mon_rip: monsterHero('rip'),
 };
 const HEROES = Object.fromEntries(Object.entries(PEOPLE).map(([k, v]) => [k, v.render]));

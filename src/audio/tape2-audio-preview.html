@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tape #02 Audio Preview — หน้าคุ้นนะ แต่...</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0f12;
+      --card: #151a20;
+      --line: #28323d;
+      --text: #eef2f6;
+      --muted: #93a1b1;
+      --accent: #7ce8b8;
+      --danger: #ff6b6b;
+      --warn: #ffd166;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Noto Sans Thai", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      max-width: 560px;
+      margin-inline: auto;
+    }
+    h1 { font-size: 1.2rem; margin: 0 0 6px; }
+    p.sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 14px; }
+    .bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    button {
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.92rem;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:active { transform: scale(0.98); }
+    button.primary { background: #18362a; border-color: var(--accent); color: var(--accent); font-weight: 600; flex: 1; }
+    button.danger { background: #2d1417; border-color: var(--danger); color: #ffb3b3; }
+    button.warn { background: #2c2412; border-color: var(--warn); color: #ffe49c; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    h2 { font-size: 0.95rem; margin: 0 0 10px; color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    input[type="range"] { flex: 1; }
+    .status { font-size: 0.82rem; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Tape #02 Sound Test (Web Audio API)</h1>
+  <p class="sub">แนะนำลองฟังทั้งลำโพงมือถือและหูฟัง (มี Stereo Pan ซ้าย-ขวา)</p>
+
+  <div class="bar">
+    <button id="unlockBtn" class="primary">แตะเพื่อปลดล็อกเสียง</button>
+    <button id="muteBtn">เสียง: เปิด</button>
+  </div>
+
+  <section>
+    <h2>1. โหมดบรรยากาศ (Moods)</h2>
+    <div class="grid">
+      <button data-mood="store_shift">store_shift (ร้านปกติ)</button>
+      <button data-mood="ghost_presence" class="danger">ghost_presence (หูอื้อ+หัวใจ)</button>
+      <button data-mood="duck_hold" class="warn">duck_hold (ก้มหลบอู้อี้)</button>
+      <button data-mood="morning">morning (ตี 5 โล่งใจ)</button>
+    </div>
+    <div class="slider-row">
+      <span>ความลน (Panic):</span>
+      <input id="panicRange" type="range" min="0" max="100" value="25" />
+      <span id="panicVal">25%</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. จังหวะผี Jump-First (ghostDirector cues)</h2>
+    <div class="grid">
+      <button data-sfx="ghost_ambush_open" class="danger">ghost_ambush_open (จั๊มเปิด)</button>
+      <button data-sfx="silence_then_shriek" class="danger">silence_then_shriek (จั๊มปิด)</button>
+      <button data-sfx="door_chime_relief">door_chime_relief (รอด)</button>
+      <button data-sfx="door_chime_false_safe" class="warn">door_chime_false_safe (หลอก)</button>
+      <button data-sfx="fridge_hum_cut">fridge_hum_cut (ตู้แช่ดับ)</button>
+      <button data-sfx="glass_tap_slow">glass_tap_slow (เคาะซ้าย)</button>
+      <button data-sfx="low_thud">low_thud (กระแทกใกล้)</button>
+      <button data-sfx="hold_release_fail" class="danger">hold_release_fail (ปล่อยนิ้วเร็ว)</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. จิตวิทยาเสียง (Formant + Stereo Pan)</h2>
+    <div class="grid">
+      <button data-sfx="reverse_gasp" class="warn">reverse_gasp (สูดย้อนกลับ)</button>
+      <button data-sfx="choked_murmur" class="warn">choked_murmur (พึมพำในคอ)</button>
+      <button data-sfx="close_breath_pan" class="warn">close_breath_pan (หายใจหูขวา)</button>
+      <button data-sfx="drag_footsteps_pan" class="warn">drag_footsteps_pan (ลากเท้าซ้าย→ขวา)</button>
+      <button data-sfx="glass_scratch_slow">glass_scratch_slow (ขูดกระจก)</button>
+      <button data-sfx="pos_glitch_beep">pos_glitch_beep (POS รวน)</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. เสียงร้านสะดวกซื้อ &amp; แอนิเมชันเดินเข้า</h2>
+    <div class="grid">
+      <button data-sfx="store_chime_normal">store_chime_normal</button>
+      <button data-sfx="store_chime_warp">store_chime_warp</button>
+      <button data-sfx="barcode_scan">barcode_scan</button>
+      <button data-sfx="cash_drawer">cash_drawer</button>
+      <button data-sfx="sticky_note_peel">sticky_note_peel</button>
+      <button data-sfx="line_ping">line_ping</button>
+      <button data-sfx="footsteps_walk">footsteps_walk (เดินเข้า)</button>
+      <button data-sfx="inspect_click">inspect_click</button>
+    </div>
+  </section>
+
+  <div id="status" class="status">สถานะ: รอแตะปลดล็อกเสียง</div>
+
+  <script type="module">
+    import { createTape2Audio } from './tape2Audio.js';
+
+    const audio = createTape2Audio();
+    const statusEl = document.getElementById('status');
+    const muteBtn = document.getElementById('muteBtn');
+    const unlockBtn = document.getElementById('unlockBtn');
+    const panicRange = document.getElementById('panicRange');
+    const panicVal = document.getElementById('panicVal');
+
+    function syncUI(note = '') {
+      muteBtn.textContent = audio.isMuted() ? 'เสียง: ปิด' : 'เสียง: เปิด';
+      const d = audio.debug();
+      statusEl.textContent = `สถานะ: ${d.state} | โหมด: ${d.mood} | ปิดเสียง: ${d.muted}${note ? ' | ' + note : ''}`;
+    }
+
+    function ensureUnlocked() {
+      audio.unlock();
+      unlockBtn.textContent = 'ปลดล็อกเสียงแล้ว';
+      syncUI();
+    }
+
+    unlockBtn.addEventListener('click', ensureUnlocked);
+    muteBtn.addEventListener('click', () => {
+      ensureUnlocked();
+      audio.toggleMute();
+      syncUI();
+    });
+
+    panicRange.addEventListener('input', () => {
+      const pct = Number(panicRange.value);
+      panicVal.textContent = `${pct}%`;
+      audio.setPanicProgress(pct / 100);
+      syncUI();
+    });
+
+    document.querySelectorAll('[data-mood]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ensureUnlocked();
+        audio.setMood(btn.dataset.mood, 0.35);
+        syncUI(`สลับโหมด ${btn.dataset.mood}`);
+      });
+    });
+
+    document.querySelectorAll('[data-sfx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ensureUnlocked();
+        audio.playCue(btn.dataset.sfx);
+        syncUI(`เล่น ${btn.dataset.sfx}`);
+      });
+    });
+
+    syncUI();
+  </script>
+</body>
+</html>

@@ -4,7 +4,7 @@
  * Never caches Supabase /auth/v1/ or /rest/v1/, GoatCounter, or non-GET requests.
  */
 
-const CACHE_NAME = 'af-v1.1.0';
+const CACHE_NAME = 'af-v1.2.0';
 const CACHE_PREFIX = 'af-';
 
 const PRECACHE_URLS = [
@@ -22,8 +22,10 @@ const PRECACHE_URLS = [
   './css/layout.css',
   './css/horror-fx.css',
   './css/game-ui.css',
+  './css/tape2.css',
   './src/main.js',
   './src/audio/synthAudio.js',
+  './src/audio/tape2Audio.js',
   './src/cloud/cloudConfig.js',
   './src/cloud/cloudSave.js',
   './src/ui/cloudPwaView.js',
@@ -43,6 +45,13 @@ const PRECACHE_URLS = [
   './src/engine/roommate.js',
   './src/engine/story.js',
   './src/engine/tutorial.js',
+  './src/tape2/castPool.js',
+  './src/tape2/ghostDirector.js',
+  './src/tape2/horrorTricks.js',
+  './src/tape2/ruleEngine.js',
+  './src/tape2/shiftRunner.js',
+  './src/tape2/stageRenderer.js',
+  './src/tape2/state.js',
   './src/ui/boothView.js',
   './src/ui/deskView.js',
   './src/ui/dom.js',
@@ -55,6 +64,7 @@ const PRECACHE_URLS = [
   './src/ui/heroMuek.js',
   './src/ui/heroNamwan.js',
   './src/ui/heroRiders.js',
+  './src/ui/heroTape2.js',
   './src/ui/heroWit.js',
   './src/ui/inspectModal.js',
   './src/ui/monsterKit.js',
@@ -63,6 +73,9 @@ const PRECACHE_URLS = [
   './src/ui/sceneArt.js',
   './src/ui/spotlight.js',
   './src/ui/svgRig.js',
+  './src/ui/tape2Ghosts.js',
+  './src/ui/tape2SceneArt.js',
+  './src/ui/tape2View.js',
   './src/ui/tapeLoop.js',
   './src/ui/trayView.js',
   './src/ui/walker.js',
@@ -77,6 +90,7 @@ const PRECACHE_URLS = [
   './data/roster_th.json',
   './data/star_lines_th.json',
   './data/story_th.json',
+  './data/tape2_dialogue_th.json',
   './data/tape_endless_th.json',
 ];
 
