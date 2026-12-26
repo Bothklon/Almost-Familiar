@@ -13,6 +13,11 @@ import {
 } from '../src/tape2/ruleEngine.js';
 
 import {
+  getTape2TutorialStep,
+  isTape2TutorialSoftFail
+} from '../src/tape2/tutorial.js';
+
+import {
   GHOST_PHASE,
   GHOST_SPOT,
   planTape2Ghost,
@@ -527,4 +532,71 @@ test('shiftRunner completes a full 7-night playthrough with real tape2_dialogue_
 
   assert.ok(customersServed >= 35);
   assert.ok(ghostsSurvived >= 1);
+});
+
+test('Tape 2 tutorial guides Shift 1 steps, supports soft-fail + skip, and keeps old saves safe', () => {
+  // Old save on shift 2 without tutorialDone should automatically skip tutorial
+  const oldShift2 = sanitizeTape2State({ shift: 2, complaints: 1 });
+  assert.equal(oldShift2.tutorialDone, true);
+
+  const fresh = sanitizeTape2State({ shift: 1 });
+  assert.equal(fresh.tutorialDone, false);
+
+  // Guided steps on Shift 1
+  const sBrief = getTape2TutorialStep({ state: fresh, phase: 'BRIEFING' });
+  assert.equal(sBrief?.id, 'BRIEFING');
+  assert.equal(sBrief?.highlight, 'start-shift');
+
+  const sScan = getTape2TutorialStep({ state: fresh, phase: 'QUEUE', customer: { scanned: false } });
+  assert.equal(sScan?.id, 'SCAN');
+  assert.equal(sScan?.highlight, 'scan-tray');
+
+  const sQa = getTape2TutorialStep({ state: fresh, phase: 'QUEUE', customer: { scanned: true }, qaAsked: false });
+  assert.equal(sQa?.id, 'QA');
+
+  const sOut = getTape2TutorialStep({ state: fresh, phase: 'QUEUE', customer: { scanned: true }, qaAsked: true });
+  assert.equal(sOut?.id, 'CHECKOUT');
+
+  const sRules = getTape2TutorialStep({
+    state: { ...fresh, queueIndex: 1 },
+    phase: 'QUEUE',
+    customer: { scanned: false },
+    rulesOpened: false
+  });
+  assert.equal(sRules?.id, 'RULES');
+
+  const sGhost = getTape2TutorialStep({
+    state: fresh,
+    phase: 'GHOST',
+    ghost: { requiresHold: true, protocolAction: TAPE2_ACTION.HIDE_COUNTER }
+  });
+  assert.equal(sGhost?.id, 'GHOST_SURVIVE');
+  assert.equal(sGhost?.highlight, `ghost-act:${TAPE2_ACTION.HIDE_COUNTER}`);
+
+  assert.equal(isTape2TutorialSoftFail({ state: fresh, phase: 'QUEUE' }), true);
+
+  // Real runner soft-fail & skipTutorial
+  const dialoguePath = path.resolve(process.cwd(), 'data', 'tape2_dialogue_th.json');
+  const rosterPath = path.resolve(process.cwd(), 'data', 'roster_th.json');
+  const dialogueData = JSON.parse(fs.readFileSync(dialoguePath, 'utf8'));
+  const tape1Roster = JSON.parse(fs.readFileSync(rosterPath, 'utf8'));
+
+  const mem = new Map();
+  const mockStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v))
+  };
+
+  const runner = createTape2Runner({ dialogueData, tape1Roster, storage: mockStorage, seed: 99 });
+  runner.beginQueue();
+  // Wrong action on Shift 1 Queue 1 -> softFail (no complaint, stays on queueIndex 0)
+  const sf = runner.submitCustomerAction(TAPE2_ACTION.REFUSE);
+  assert.equal(sf.softFail, true);
+  assert.equal(runner.getSnapshot().state.complaints, 0);
+  assert.equal(runner.getSnapshot().state.queueIndex, 0);
+
+  // Skip tutorial marks tutorialDone = true
+  runner.skipTutorial();
+  assert.equal(runner.getSnapshot().state.tutorialDone, true);
+  assert.equal(getTape2TutorialStep({ state: runner.getSnapshot().state, phase: 'QUEUE' }), null);
 });

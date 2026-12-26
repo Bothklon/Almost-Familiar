@@ -36,6 +36,7 @@ export function createTape2State(seed = Date.now()) {
     shiftLog: [],
     endingsUnlocked: [],
     completedRuns: 0,
+    tutorialDone: false,
     lastDeath: null,
     ended: null
   };
@@ -69,11 +70,17 @@ export function sanitizeTape2State(raw) {
   const base = createTape2State(1);
   if (!raw || typeof raw !== 'object') return base;
 
+  const shift = safeInt(raw.shift, base.shift, 1);
+  const completedRuns = safeInt(raw.completedRuns, 0, 0);
+  const tutorialDone = typeof raw.tutorialDone === 'boolean'
+    ? raw.tutorialDone
+    : (shift > 1 || completedRuns > 0);
+
   return {
     version: TAPE2_SAVE_VERSION,
     tapeId: 'tape2',
     rng: normalizeSeed(raw.rng ?? base.rng),
-    shift: safeInt(raw.shift, base.shift, 1),
+    shift,
     maxShifts: safeInt(raw.maxShifts, base.maxShifts, 1),
     queueIndex: safeInt(raw.queueIndex, 0, 0),
     complaints: safeInt(raw.complaints, 0, 0),
@@ -84,7 +91,8 @@ export function sanitizeTape2State(raw) {
     ghostsMet: safeStringArray(raw.ghostsMet, 30),
     shiftLog: Array.isArray(raw.shiftLog) ? raw.shiftLog.slice(-40) : [],
     endingsUnlocked: [...new Set(safeStringArray(raw.endingsUnlocked, 10))],
-    completedRuns: safeInt(raw.completedRuns, 0, 0),
+    completedRuns,
+    tutorialDone,
     lastDeath: safeLastDeath(raw.lastDeath),
     ended: typeof raw.ended === 'string' ? raw.ended : null
   };

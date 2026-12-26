@@ -22,6 +22,7 @@ import {
 } from './state.js';
 import { buildTape2CastPool, pickShiftCustomers } from './castPool.js';
 import { getPosGlitchFlash, formatStoreClock, recordTape2DeathMemory } from './horrorTricks.js';
+import { isTape2TutorialSoftFail, getTutorialCopy } from './tutorial.js';
 
 export const TAPE2_ENDING = Object.freeze({
   PERFECT_SHIFT: 'PERFECT_SHIFT',
@@ -332,12 +333,13 @@ export function createTape2Runner({ dialogueData, tape1Roster = null, storage = 
       ? rng.pick(gData.confrontWhispers)
       : 'อย่าหันมา...';
 
+    const extraTutorialMs = (!state.tutorialDone && state.shift === 1) ? 2500 : 0;
     activeGhost = createGhostEncounter({
       id: ghostId,
       name: gData.name || ghostId,
       spot: GHOST_SPOT_BY_ID[ghostId] || GHOST_SPOT.COUNTER,
       jumpFirst: ghostPlan.jumpFirst,
-      reactionWindowMs: ghostPlan.reactionWindowMs,
+      reactionWindowMs: ghostPlan.reactionWindowMs + extraTutorialMs,
       protocolAction: gData.counterAction || TAPE2_ACTION.HIDE_COUNTER,
       confrontText: whisper,
       resolveText: gData.survivedLine || 'เสียงติ๊งหน่องดังขึ้น... มันหายไปแล้ว',
@@ -377,6 +379,9 @@ export function createTape2Runner({ dialogueData, tape1Roster = null, storage = 
   function advanceQueueOrFinishShift() {
     state.queueIndex += 1;
     if (state.queueIndex >= queue.length) {
+      if (state.shift === 1 && !state.tutorialDone) {
+        state.tutorialDone = true;
+      }
       // รางวัลคนเล่นละเอียด: จบคืน 0 พลาด ลดคอมเพลนสะสม 1 แต้ม
       if (shiftComplaints === 0 && shiftBreaches === 0 && state.complaints > 0) {
         state.complaints = Math.max(0, state.complaints - 1);
@@ -413,6 +418,17 @@ export function createTape2Runner({ dialogueData, tape1Roster = null, storage = 
       cust.rules,
       action
     );
+
+    if (isTape2TutorialSoftFail({ state, phase }) && !result.ok) {
+      const hint = getTutorialCopy(dialogueData).softFailHint;
+      lastFeedback = {
+        ...result,
+        softFail: true,
+        reactionText: hint,
+        customerName: cust.character.displayName
+      };
+      return { result, softFail: true, feedback: lastFeedback, snapshot: getSnapshot() };
+    }
 
     const reactions = cust.dialogue?.reactions || {};
     let reactionText = reactions.checkoutOk || 'ขอบใจครับ';
@@ -520,14 +536,22 @@ export function createTape2Runner({ dialogueData, tape1Roster = null, storage = 
     return startShift(state.shift);
   }
 
-  function resetNewRun(newSeed = Date.now()) {
+  function skipTutorial() {
+    state.tutorialDone = true;
+    persist();
+    return getSnapshot();
+  }
+
+  function resetNewRun(newSeed = Date.now(), { replayTutorial = false } = {}) {
     const prevDeath = state.lastDeath;
     const prevEndings = [...state.endingsUnlocked];
     const prevRuns = state.completedRuns;
+    const prevTutorialDone = state.tutorialDone;
     state = createTape2State(newSeed);
     state.lastDeath = prevDeath;
     state.endingsUnlocked = prevEndings;
     state.completedRuns = prevRuns;
+    state.tutorialDone = replayTutorial ? false : prevTutorialDone;
     usedRealGreetings.clear();
     return startShift(1);
   }
@@ -558,6 +582,7 @@ export function createTape2Runner({ dialogueData, tape1Roster = null, storage = 
     tickGhost,
     handleGhostAction,
     handleGhostReleaseHold,
+    skipTutorial,
     nextShift,
     retryCurrentShift,
     resetNewRun

@@ -4,7 +4,7 @@
  * Never caches Supabase /auth/v1/ or /rest/v1/, GoatCounter, or non-GET requests.
  */
 
-const CACHE_NAME = 'af-v1.2.0';
+const CACHE_NAME = 'af-v1.2.1';
 const CACHE_PREFIX = 'af-';
 
 const PRECACHE_URLS = [
@@ -52,6 +52,7 @@ const PRECACHE_URLS = [
   './src/tape2/shiftRunner.js',
   './src/tape2/stageRenderer.js',
   './src/tape2/state.js',
+  './src/tape2/tutorial.js',
   './src/ui/boothView.js',
   './src/ui/deskView.js',
   './src/ui/dom.js',

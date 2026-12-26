@@ -7,6 +7,7 @@ import { TAPE2_ACTION } from '../tape2/ruleEngine.js';
 import { GHOST_PHASE } from '../tape2/ghostDirector.js';
 import { createStaticLayerCache, buildLayeredBillboardStack } from '../tape2/stageRenderer.js';
 import { getCctvRealTimeOverlay, getFourthWallDeathTaunt, triggerTape2Haptic } from '../tape2/horrorTricks.js';
+import { getTape2TutorialStep, getTutorialCopy } from '../tape2/tutorial.js';
 import {
   renderStoreBackdropSVG,
   renderStoreLightingSVG,
@@ -40,6 +41,8 @@ export function mountTape2Game({ root, dialogueData, tape1Roster, storage, muted
 
   let modal = null; // null | 'rules' | 'line'
   let bubbleOverride = null;
+  let qaAskedThisQueue = false;
+  let rulesOpenedThisShift = false;
   let toastText = '';
   let toastTimer = null;
   let walkTimer = null;
@@ -293,9 +296,30 @@ export function mountTape2Game({ root, dialogueData, tape1Roster, storage, muted
     `;
   }
 
+  function renderTutorialBanner(tut) {
+    if (!tut) return '';
+    const skipLabel = getTutorialCopy(dialogueData).skipLabel;
+    return `
+      <div data-t2-tutorial-banner style="background:#1c1917;border:1px solid #f59e0b;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong style="font-size:12px;color:#fbbf24;">${esc(tut.badge)}</strong>
+          <button type="button" data-t2-skip-tutorial style="background:none;border:1px solid #78716c;color:#e7e5e4;padding:3px 8px;border-radius:6px;font-size:11px;cursor:pointer;">${esc(skipLabel)}</button>
+        </div>
+        <div style="font-size:12.5px;line-height:1.45;color:#fef3c7;">${esc(tut.text)}</div>
+      </div>
+    `;
+  }
+
+  function hlStyle(targetKey, tut) {
+    return tut && tut.highlight === targetKey
+      ? 'box-shadow:0 0 0 2px #fbbf24,0 0 12px rgba(251,191,36,0.55);'
+      : '';
+  }
+
   function renderBriefing(snap) {
     const s = snap.shiftData;
     const taunt = getFourthWallDeathTaunt(snap.state);
+    const tut = getTape2TutorialStep({ state: snap.state, phase: snap.phase, dialogueData });
     const noteBlue = renderStickyNoteSVG({ variant: 'manager', lines: s.postItReal || [] });
     const noteRed = (s.postItFakeRed && s.postItFakeRed.length)
       ? renderStickyNoteSVG({ variant: 'red_fake', lines: s.postItFakeRed })
@@ -308,6 +332,7 @@ export function mountTape2Game({ root, dialogueData, tape1Roster, storage, muted
           <button type="button" data-t2-exit style="background:none;border:1px solid #334155;color:#cbd5e1;padding:6px 12px;border-radius:8px;font-size:13px;cursor:pointer;">กลับหน้าแรก</button>
         </div>
         <h2 style="margin:0;font-size:22px;color:#fef3c7;">${esc(s.title)}</h2>
+        ${renderTutorialBanner(tut)}
         ${taunt ? `<div style="background:#3b0d14;border:1px solid #ef4444;padding:10px 12px;border-radius:10px;font-size:13px;color:#fecaca;">⚠️ ${esc(taunt)}</div>` : ''}
         <div style="background:#111827;border:1px solid #1f2937;border-radius:12px;padding:12px;">
           <div style="font-size:13px;color:#fde68a;margin-bottom:8px;font-weight:700;">📌 โพสต์อิทกฎประจำคืน (อ่านให้แม่น)</div>
@@ -323,7 +348,7 @@ export function mountTape2Game({ root, dialogueData, tape1Roster, storage, muted
             ${(s.lineChat || []).map((m) => `<div style="background:#1e293b;padding:8px 10px;border-radius:8px;"><strong style="color:#93c5fd;">${esc(m.sender)}:</strong> ${esc(m.text)}</div>`).join('')}
           </div>
         </div>
-        <button type="button" data-t2-start-shift style="margin-top:auto;min-height:52px;background:#22c55e;color:#052e16;font-weight:800;font-size:16px;border:none;border-radius:12px;cursor:pointer;">▶ เริ่มเข้าเคาน์เตอร์คืนที่ ${snap.state.shift}</button>
+        <button type="button" data-t2-start-shift style="margin-top:auto;min-height:52px;background:#22c55e;color:#052e16;font-weight:800;font-size:16px;border:none;border-radius:12px;cursor:pointer;${hlStyle('start-shift', tut)}">▶ เริ่มเข้าเคาน์เตอร์คืนที่ ${snap.state.shift}</button>
       </div>
     `;
   }
@@ -387,6 +412,15 @@ export function mountTape2Game({ root, dialogueData, tape1Roster, storage, muted
     const isGhost = snap.phase === 'GHOST' && Boolean(snap.ghost);
     const g = snap.ghost;
     const cust = snap.customer;
+    const tut = getTape2TutorialStep({
+      state: snap.state,
+      phase: snap.phase,
+      customer: cust,
+      ghost: g,
+      qaAsked: qaAskedThisQueue,
+      rulesOpened: rulesOpenedThisShift,
+      dialogueData
+    });
     const qLabels = dialogueData?.playerQuestions || { q_heat: 'อุ่นไหม?', q_bag: 'รับถุงไหม?', q_pay: 'จ่ายยังไง?' };
     const displayBubble = isGhost
       ? (g.holdActive ? (dialogueData?.horrorTricks?.holdPrompts?.holding || 'กดค้างไว้... อย่าเพิ่งปล่อย') : g.confrontText)
@@ -405,6 +439,7 @@ export function mountTape2Game({ root, dialogueData, tape1Roster, storage, muted
       ${renderStageHTML(snap)}
 
       <section style="padding:10px 12px;display:flex;flex-direction:column;gap:8px;flex:1;background:#0b1120;">
+        ${renderTutorialBanner(tut)}
         ${toastText ? `<div style="background:#1e293b;border-left:3px solid #f59e0b;padding:6px 10px;border-radius:6px;font-size:12px;color:#fde68a;">${esc(toastText)}</div>` : ''}
 
         <div style="background:#111827;border:1px solid ${isGhost ? '#dc2626' : '#1f2937'};border-radius:10px;padding:10px 12px;min-height:66px;">
@@ -424,21 +459,21 @@ export function mountTape2Game({ root, dialogueData, tape1Roster, storage, muted
             </div>
           ` : ''}
           <div class="t2-panic-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;">
-            <button type="button" class="t2-panic-btn" data-t2-ghost-act="${TAPE2_ACTION.CUT_LIGHTS}" style="min-height:52px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;">ปิดไฟตู้แช่</button>
-            <button type="button" class="t2-panic-btn" data-t2-ghost-act="${TAPE2_ACTION.HIDE_COUNTER}" data-t2-holdable="1" style="min-height:52px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;">ก้มหลบ (กดค้าง)</button>
-            <button type="button" class="t2-panic-btn" data-t2-ghost-act="${TAPE2_ACTION.REFUSE}" style="min-height:52px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;">ปิดช่องคิดเงิน</button>
-            <button type="button" class="t2-panic-btn" data-t2-ghost-act="${TAPE2_ACTION.AVOID_GAZE}" data-t2-holdable="1" style="min-height:52px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;">นิ่งเงียบ (กดค้าง)</button>
+            <button type="button" class="t2-panic-btn" data-t2-ghost-act="${TAPE2_ACTION.CUT_LIGHTS}" style="min-height:52px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;${hlStyle(`ghost-act:${TAPE2_ACTION.CUT_LIGHTS}`, tut)}">ปิดไฟตู้แช่</button>
+            <button type="button" class="t2-panic-btn" data-t2-ghost-act="${TAPE2_ACTION.HIDE_COUNTER}" data-t2-holdable="1" style="min-height:52px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;${hlStyle(`ghost-act:${TAPE2_ACTION.HIDE_COUNTER}`, tut)}">ก้มหลบ (กดค้าง)</button>
+            <button type="button" class="t2-panic-btn" data-t2-ghost-act="${TAPE2_ACTION.REFUSE}" style="min-height:52px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;${hlStyle(`ghost-act:${TAPE2_ACTION.REFUSE}`, tut)}">ปิดช่องคิดเงิน</button>
+            <button type="button" class="t2-panic-btn" data-t2-ghost-act="${TAPE2_ACTION.AVOID_GAZE}" data-t2-holdable="1" style="min-height:52px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;${hlStyle(`ghost-act:${TAPE2_ACTION.AVOID_GAZE}`, tut)}">นิ่งเงียบ (กดค้าง)</button>
           </div>
         ` : `
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" data-t2-modal="rules" style="flex:1;min-height:38px;background:#fef08a;color:#1e293b;border:none;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;">📌 โพสต์อิทกฎ</button>
+            <button type="button" data-t2-modal="rules" style="flex:1;min-height:38px;background:#fef08a;color:#1e293b;border:none;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;${hlStyle('modal:rules', tut)}">📌 โพสต์อิทกฎ</button>
             <button type="button" data-t2-modal="line" style="flex:1;min-height:38px;background:#14532d;color:#dcfce7;border:none;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;">💬 LINE สาขา</button>
-            <button type="button" data-t2-scan-tray style="flex:1;min-height:38px;background:#1d4ed8;color:#eff6ff;border:none;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;">${cust?.scanned ? '✓ ยิงแล้ว' : '🔫 ยิงบาร์โค้ด'}</button>
+            <button type="button" data-t2-scan-tray style="flex:1;min-height:38px;background:#1d4ed8;color:#eff6ff;border:none;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;${hlStyle('scan-tray', tut)}">${cust?.scanned ? '✓ ยิงแล้ว' : '🔫 ยิงบาร์โค้ด'}</button>
           </div>
 
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
             ${Object.entries(qLabels).map(([k, label]) => `
-              <button type="button" data-t2-qa="${k}" style="min-height:36px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;font-size:12px;cursor:pointer;">${esc(label)}</button>
+              <button type="button" data-t2-qa="${k}" style="min-height:36px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;font-size:12px;cursor:pointer;${hlStyle('qa', tut)}">${esc(label)}</button>
             `).join('')}
           </div>
 
@@ -448,18 +483,18 @@ export function mountTape2Game({ root, dialogueData, tape1Roster, storage, muted
             <button type="button" data-t2-act="${TAPE2_ACTION.AVOID_GAZE}" style="min-height:44px;background:#334155;color:#f8fafc;border:none;border-radius:9px;font-weight:700;font-size:13px;cursor:pointer;">ไม่สบตา</button>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button type="button" data-t2-act="${TAPE2_ACTION.CHECKOUT}" style="min-height:48px;background:#16a34a;color:#052e16;border:none;border-radius:10px;font-weight:800;font-size:15px;cursor:pointer;">✓ คิดเงินปกติ</button>
+            <button type="button" data-t2-act="${TAPE2_ACTION.CHECKOUT}" style="min-height:48px;background:#16a34a;color:#052e16;border:none;border-radius:10px;font-weight:800;font-size:15px;cursor:pointer;${hlStyle('act:CHECKOUT', tut)}">✓ คิดเงินปกติ</button>
             <button type="button" data-t2-act="${TAPE2_ACTION.REFUSE}" style="min-height:48px;background:#dc2626;color:#fef2f2;border:none;border-radius:10px;font-weight:800;font-size:15px;cursor:pointer;">✕ ปฏิเสธ</button>
           </div>
         `}
       </section>
 
       ${modal ? `
-        <div data-t2-close-modal style="position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;">
-          <div onclick="event.stopPropagation()" style="width:100%;max-width:380px;background:#0f172a;border:1px solid #334155;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:80dvh;overflow-y:auto;">
+        <div data-t2-modal-backdrop style="position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;">
+          <div style="width:100%;max-width:380px;background:#0f172a;border:1px solid #334155;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:80dvh;overflow-y:auto;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <strong>${modal === 'rules' ? '📌 โพสต์อิทกฎคืนนี้' : '💬 แชต LINE สาขา'}</strong>
-              <button type="button" data-t2-close-modal style="background:#334155;color:#fff;border:none;padding:6px 12px;border-radius:8px;cursor:pointer;">ปิด</button>
+              <button type="button" data-t2-close-modal style="min-height:44px;min-width:56px;background:#334155;color:#fff;border:none;padding:8px 14px;border-radius:8px;font-weight:700;cursor:pointer;">ปิด</button>
             </div>
             ${modal === 'rules'
               ? `${(snap.shiftData.postItReal || []).map((t) => `<div style="background:#fef08a;color:#1e293b;padding:10px;border-radius:8px;font-size:14px;">${esc(t)}</div>`).join('')}
@@ -473,6 +508,11 @@ export function mountTape2Game({ root, dialogueData, tape1Roster, storage, muted
 
   // Event delegation (Event-Driven, zero memory leak)
   wrapper.addEventListener('click', (e) => {
+    if (e.target instanceof Element && e.target.hasAttribute('data-t2-modal-backdrop')) {
+      modal = null;
+      render();
+      return;
+    }
     const btn = e.target.closest('button, [data-t2-scan-tray], [data-t2-skip-walk], [data-t2-close-modal]');
     if (!btn) return;
     audio.unlock?.();
@@ -487,11 +527,19 @@ export function mountTape2Game({ root, dialogueData, tape1Roster, storage, muted
       render();
       return;
     }
+    if (btn.hasAttribute('data-t2-skip-tutorial')) {
+      runner.skipTutorial();
+      showToast('ข้ามบทสอนแล้ว — เข้ากะจริงได้เลยครับ');
+      render();
+      return;
+    }
     if (btn.hasAttribute('data-t2-start-shift')) {
       runner.beginQueue();
       audio.setMood('store_shift');
       audio.playCue('store_chime_normal');
       bubbleOverride = null;
+      qaAskedThisQueue = false;
+      rulesOpenedThisShift = false;
       triggerWalkIn();
       render();
       return;
@@ -522,6 +570,7 @@ export function mountTape2Game({ root, dialogueData, tape1Roster, storage, muted
     }
     if (btn.hasAttribute('data-t2-modal')) {
       modal = btn.getAttribute('data-t2-modal');
+      if (modal === 'rules') rulesOpenedThisShift = true;
       audio.playCue(modal === 'rules' ? 'sticky_note_peel' : 'line_ping');
       render();
       return;
@@ -544,6 +593,7 @@ export function mountTape2Game({ root, dialogueData, tape1Roster, storage, muted
       const qKey = btn.getAttribute('data-t2-qa');
       const qaRes = runner.askCustomerQuestion(qKey);
       if (qaRes) {
+        qaAskedThisQueue = true;
         audio.playCue('ui_click');
         bubbleOverride = qaRes.reply;
         render();
@@ -554,7 +604,14 @@ export function mountTape2Game({ root, dialogueData, tape1Roster, storage, muted
       const act = btn.getAttribute('data-t2-act');
       const res = runner.submitCustomerAction(act);
       if (!res) return;
+      if (res.softFail) {
+        audio.playCue('ui_click');
+        showToast(res.feedback?.reactionText || 'ลองดูโพสต์อิทกฎแล้วกดใหม่อีกทีครับ');
+        render();
+        return;
+      }
       bubbleOverride = null;
+      qaAskedThisQueue = false;
       audio.playCue(act === TAPE2_ACTION.CHECKOUT ? 'cash_drawer' : 'ui_click');
       showToast(res.feedback?.reactionText || '');
       const nextSnap = runner.getSnapshot();

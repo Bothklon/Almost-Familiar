@@ -16,6 +16,44 @@
     "อ่านคำขอ ดูของบนถาด",
     "ผีโผล่ รีบกดปุ่มฉุกเฉิน"
   ],
+  "tutorialSteps": [
+    {
+      "id": "t2_tut_rules",
+      "target": "[data-t2-modal=\"rules\"]",
+      "badge": "แตะเช็กโพสต์อิทกฎคืนนี้ก่อน",
+      "managerLine": "อ่านกฎคืนนี้ก่อนคิดเงินนะ เผื่อมีข้อห้ามพิเศษ",
+      "trigger": "shift1_queue1_start"
+    },
+    {
+      "id": "t2_tut_scan",
+      "target": "[data-t2-scan-tray]",
+      "badge": "แตะยิงบาร์โค้ดเช็กของบนถาด",
+      "managerLine": "ลูกค้าวางของแล้ว ยิงบาร์โค้ดดูราคาบนจอ POS เลย",
+      "trigger": "after_rules_or_start"
+    },
+    {
+      "id": "t2_tut_qa",
+      "target": "[data-t2-qa]",
+      "badge": "ลังเลให้ลองถามจับพิรุธตัวปลอม",
+      "managerLine": "คนจริงตอบเพี้ยนๆ ตัวปลอมจะสุภาพเป๊ะแล้วล่อให้แหกกฎ",
+      "trigger": "after_scan"
+    },
+    {
+      "id": "t2_tut_checkout",
+      "target": "[data-t2-act=\"CHECKOUT\"]",
+      "badge": "ปกติกดคิดเงิน เข้ากฎกดปุ่มพิเศษ",
+      "managerLine": "คิวนี้ไม่มีพิรุธกดคิดเงินเลย ถ้าติดกฎคืนนี้ค่อยกดปุ่มแถวบน",
+      "trigger": "after_qa"
+    },
+    {
+      "id": "t2_tut_ghost",
+      "target": ".t2-panic-actions",
+      "badge": "ผีโผล่! รีบกดปุ่มฉุกเฉินให้ถูกตัว",
+      "holdBadge": "กดค้างไว้จนเสียงติ๊งหน่องดัง",
+      "managerLine": "ตั้งสติแล้วกดรับมือให้ตรงตัว ถ้ามีคำว่า (กดค้าง) ห้ามปล่อยมือจนกว่ามันจะไป!",
+      "trigger": "first_ghost_encounter"
+    }
+  ],
   "characters": {
     "t2_pim": {
       "displayName": "พิมพ์",
