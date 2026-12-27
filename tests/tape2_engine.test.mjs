@@ -600,3 +600,39 @@ test('Tape 2 tutorial guides Shift 1 steps, supports soft-fail + skip, and keeps
   assert.equal(runner.getSnapshot().state.tutorialDone, true);
   assert.equal(getTape2TutorialStep({ state: runner.getSnapshot().state, phase: 'QUEUE' }), null);
 });
+
+test('Tape 2 late_microwave rule does not penalize players with soft complaint when followed correctly', () => {
+  const dialoguePath = path.resolve(process.cwd(), 'data', 'tape2_dialogue_th.json');
+  const rosterPath = path.resolve(process.cwd(), 'data', 'roster_th.json');
+  const dialogueData = JSON.parse(fs.readFileSync(dialoguePath, 'utf8'));
+  const tape1Roster = JSON.parse(fs.readFileSync(rosterPath, 'utf8'));
+
+  const savedShift6 = sanitizeTape2State({ shift: 6, complaints: 4, rng: 2026 });
+  const mockStorage = {
+    getItem: (k) => (k === TAPE2_STORAGE_KEY ? JSON.stringify(savedShift6) : null),
+    setItem: () => {}
+  };
+
+  const runner = createTape2Runner({ dialogueData, tape1Roster, storage: mockStorage, seed: 2026 });
+  runner.beginQueue();
+  const snap = runner.getSnapshot();
+  assert.equal(snap.state.shift, 6);
+  const lateMicrowaveRule = snap.activeRules.find((r) => r.id === 'late_microwave');
+  assert.ok(lateMicrowaveRule);
+  assert.equal(lateMicrowaveRule.realCustomerComplains, false);
+
+  const evalRes = evaluateDecision(
+    {
+      entityType: TAPE2_ENTITY.REAL,
+      timeSlot: 4,
+      itemTags: ['rice_box'],
+      customerTags: [],
+      requestedAction: 'MICROWAVE',
+      noDoorChime: false
+    },
+    snap.activeRules,
+    TAPE2_ACTION.SKIP_MICROWAVE
+  );
+  assert.equal(evalRes.ok, true);
+  assert.equal(evalRes.penaltyTier, PENALTY_TIER.NONE);
+});

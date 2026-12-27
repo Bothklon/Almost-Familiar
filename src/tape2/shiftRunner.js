@@ -39,7 +39,7 @@ const SHIFT_RULES_POOL = Object.freeze([
     priority: 25,
     condition: { timeSlotGte: 3, requestedAction: 'MICROWAVE' },
     requiredAction: TAPE2_ACTION.SKIP_MICROWAVE,
-    realCustomerComplains: true,
+    realCustomerComplains: false,
     conflictsWith: []
   },
   {
