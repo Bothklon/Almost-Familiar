@@ -4,7 +4,7 @@
  * Never caches Supabase /auth/v1/ or /rest/v1/, GoatCounter, or non-GET requests.
  */
 
-const CACHE_NAME = 'af-v1.2.2';
+const CACHE_NAME = 'af-v1.2.3';
 const CACHE_PREFIX = 'af-';
 
 const PRECACHE_URLS = [

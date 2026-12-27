@@ -124,3 +124,12 @@ test('Thai Data Integrity: ทุก roomId ใน roommates และ starLines
   const anomalyIds = new Set((data.anomalies.anomalies ?? []).map((a) => a.id));
   assert.ok(anomalyIds.size >= 5, 'ต้องมี anomaly อย่างน้อย 5 ชนิด');
 });
+
+test('hostNotice: แจ้งแขกค้างคืนต้องไม่มีคำว่านอน/หลับ (พิรุธตัวปลอมของบาส/หมึก) และบอกชื่อแขกเสมอ', () => {
+  const lines = loadThai().roster.texts.hostNotice;
+  assert.ok(lines.length >= 5);
+  for (const line of lines) {
+    assert.doesNotMatch(line, /นอน|หลับ/, line);
+    assert.match(line, /\{guestName\}/, line);
+  }
+});
